@@ -9,131 +9,231 @@ public sealed class SicProgramValidator
     public ValidationResult Validate(SicProgram program)
     {
         ArgumentNullException.ThrowIfNull(program);
-
         List<string> errors = new();
-
         ValidateHeader(program.Header, errors);
-        ValidateInstructions(program.Instructions, errors);
+        ValidateResources(program, errors);
+        ValidateStream(program.Instructions, program.SymbolTable, requireEnd: true, "CODE", errors);
 
-        return errors.Count == 0
-            ? ValidationResult.Success
-            : new ValidationResult(false, errors);
+        foreach (SicSymbol symbol in program.SymbolTable.Values)
+        {
+            ValidateSymbol(symbol, program.SymbolTable, errors);
+        }
+        ValidateSymbolCycles(program.SymbolTable, errors);
+        return errors.Count == 0 ? ValidationResult.Success : new ValidationResult(false, errors);
     }
 
-    private static void ValidateHeader(SicHeader header, List<string> errors)
+    private static void ValidateHeader(SicHeader h, List<string> errors)
     {
-        if (!string.Equals(header.Magic, SicConstants.Magic, StringComparison.Ordinal))
-        {
-            errors.Add("Header magic must be SIC0.");
-        }
+        if (h.Magic != SicConstants.Magic) errors.Add("Header magic must be SIC0.");
+        if (h.VersionMajor != SicConstants.VersionMajor || h.VersionMinor != SicConstants.VersionMinor) errors.Add("Unsupported SIC version.");
+        if (h.Endianness != SicConstants.EndiannessLittle) errors.Add("Only little-endian files are supported.");
+        if (h.HeaderSize != SicConstants.HeaderSize) errors.Add("HeaderSize must be 24 bytes in v0.1.");
+        if (h.CanvasWidth == 0 || h.CanvasHeight == 0) errors.Add("Canvas dimensions must be greater than zero.");
+        if (h.CanvasWidth > SicConstants.MaximumCanvasDimension || h.CanvasHeight > SicConstants.MaximumCanvasDimension
+            || (ulong)h.CanvasWidth * h.CanvasHeight > SicConstants.MaximumCanvasPixels)
+            errors.Add("Canvas dimensions exceed the minimal profile operational limits.");
+        if (h.Reserved != 0) errors.Add("Header reserved field must be zero.");
 
-        if (header.VersionMajor != SicConstants.VersionMajor || header.VersionMinor != SicConstants.VersionMinor)
-        {
-            errors.Add("Unsupported SIC version.");
-        }
-
-        if (header.Endianness != SicConstants.EndiannessLittle)
-        {
-            errors.Add("Only little-endian files are supported.");
-        }
-
-        if (header.HeaderSize != SicConstants.HeaderSize)
-        {
-            errors.Add("HeaderSize must be 24 bytes in v0.1.");
-        }
-
-        if (header.CanvasWidth == 0 || header.CanvasHeight == 0)
-        {
-            errors.Add("Canvas dimensions must be greater than zero.");
-        }
-
-        if (header.Reserved != 0)
-        {
-            errors.Add("Header reserved field must be zero.");
-        }
-
-        if ((header.GlobalFlags & ~(SicConstants.GlobalFlagUsesAlpha | SicConstants.GlobalFlagUsesPalette)) != 0)
-        {
-            errors.Add("GlobalFlags contains unsupported bits for the minimal profile.");
-        }
+        uint supported = SicConstants.GlobalFlagUsesAlpha | SicConstants.GlobalFlagUsesPalette | SicConstants.GlobalFlagHasSymbols;
+        if ((h.GlobalFlags & ~supported) != 0) errors.Add("GlobalFlags contains unsupported bits for the minimal profile.");
     }
 
-    private static void ValidateInstructions(IReadOnlyList<SicInstruction> instructions, List<string> errors)
+    private static void ValidateResources(SicProgram program, List<string> errors)
     {
-        if (instructions.Count == 0)
+        if (program.SymbolTable.Count > SicConstants.MaximumSymbols) errors.Add("Symbol count exceeds the operational limit.");
+        bool usesPalette = (program.Header.GlobalFlags & SicConstants.GlobalFlagUsesPalette) != 0;
+        if (usesPalette && program.ColorPalette.Count == 0) errors.Add("USES_PALETTE requires a non-empty materialized palette.");
+        if (!usesPalette && program.ColorPalette.Count != 0) errors.Add("A materialized palette requires USES_PALETTE.");
+        if (program.ColorPalette.Count > SicConstants.MaximumPaletteColors) errors.Add("Palette count exceeds the operational limit.");
+        bool hasSymbols = (program.Header.GlobalFlags & SicConstants.GlobalFlagHasSymbols) != 0;
+        if (hasSymbols != (program.SymbolTable.Count != 0)) errors.Add("HAS_SYMBOLS does not match the materialized symbol table.");
+    }
+
+    private static void ValidateSymbol(SicSymbol symbol, IReadOnlyDictionary<ushort, SicSymbol> symbols, List<string> errors)
+    {
+        if (!Finite(symbol.BoundsX, symbol.BoundsY, symbol.BoundsWidth, symbol.BoundsHeight))
+            errors.Add($"SYMB {symbol.Id} contains non-finite bounds.");
+        if (symbol.BoundsWidth < 0 || symbol.BoundsHeight < 0)
+            errors.Add($"SYMB {symbol.Id} bounds width and height cannot be negative.");
+        ValidateStream(symbol.Instructions, symbols, requireEnd: false, $"SYMB {symbol.Id}", errors);
+    }
+
+    private static void ValidateStream(IReadOnlyList<SicInstruction> instructions, IReadOnlyDictionary<ushort, SicSymbol> symbols, bool requireEnd, string context, List<string> errors)
+    {
+        if (requireEnd && instructions.Count == 0)
         {
-            errors.Add("Instruction stream cannot be empty.");
+            errors.Add($"{context} instruction stream cannot be empty.");
             return;
         }
 
         int endCount = 0;
-
-        for (int i = 0; i < instructions.Count; i++)
+        int stackDepth = 0;
+        if (instructions.Count > SicConstants.MaximumInstructionsPerStream)
+            errors.Add($"{context} exceeds the instruction limit.");
+        foreach ((SicInstruction instruction, int index) in instructions.Select((value, index) => (value, index)))
         {
-            SicInstruction instruction = instructions[i];
-
+            if (!IsSupportedOpcode(instruction.Opcode))
+            {
+                errors.Add($"Opcode {instruction.Opcode} is not supported in the minimal profile ({context}).");
+                continue;
+            }
             if (instruction.Opcode == SicOpcode.End)
             {
                 endCount++;
-                if (i != instructions.Count - 1)
-                {
-                    errors.Add("END must be the last logical instruction.");
-                }
+                if (!requireEnd) errors.Add($"END is prohibited in {context}.");
+                if (index != instructions.Count - 1) errors.Add($"END must be the last logical instruction in {context}.");
             }
-
-            if (!IsSupportedOpcode(instruction.Opcode))
+            if (instruction.Opcode == SicOpcode.PushState && ++stackDepth > SicConstants.MaximumStateDepth)
+                errors.Add($"{context} exceeds the state stack depth limit.");
+            if (instruction.Opcode == SicOpcode.PopState && --stackDepth < 0)
             {
-                errors.Add($"Opcode {instruction.Opcode} is not supported in the minimal profile.");
-                continue;
+                errors.Add($"POP_STATE has no matching PUSH_STATE in {context}.");
+                stackDepth = 0;
             }
-
-            ValidatePayload(instruction, errors);
+            ValidatePayload(instruction, symbols, context, errors);
         }
-
-        if (endCount != 1)
-        {
-            errors.Add("Instruction stream must contain exactly one END instruction.");
-        }
+        if (stackDepth != 0) errors.Add($"{context} has {stackDepth} unmatched PUSH_STATE instruction(s).");
+        if (requireEnd && endCount != 1) errors.Add($"{context} must contain exactly one END instruction.");
+        if (!requireEnd && endCount != 0) errors.Add($"{context} must not contain END.");
     }
 
-    private static bool IsSupportedOpcode(SicOpcode opcode)
-    {
-        return opcode is SicOpcode.End or SicOpcode.Clear or SicOpcode.FillRect;
-    }
+    private static bool IsSupportedOpcode(SicOpcode opcode) => opcode is
+        SicOpcode.End or SicOpcode.Clear or SicOpcode.FillRect or SicOpcode.FillRoundRect or
+        SicOpcode.FillCircle or SicOpcode.FillPolygon or SicOpcode.FillLinearGradient or
+        SicOpcode.DrawSymbol or SicOpcode.PushState or SicOpcode.PopState or
+        SicOpcode.Translate or SicOpcode.Scale or SicOpcode.SetClipRect;
 
-    private static void ValidatePayload(SicInstruction instruction, List<string> errors)
+    private static void ValidatePayload(SicInstruction instruction, IReadOnlyDictionary<ushort, SicSymbol> symbols, string context, List<string> errors)
     {
         switch (instruction.Opcode)
         {
             case SicOpcode.End when instruction.Payload is not EndPayload:
-                errors.Add("END instruction payload is invalid.");
-                break;
-
             case SicOpcode.Clear when instruction.Payload is not ClearPayload:
-                errors.Add("CLEAR instruction payload is invalid.");
+            case SicOpcode.PushState when instruction.Payload is not PushStatePayload:
+            case SicOpcode.PopState when instruction.Payload is not PopStatePayload:
+                errors.Add($"{instruction.Opcode} payload is invalid in {context}.");
                 break;
-
             case SicOpcode.FillRect:
-                if (instruction.Payload is not FillRectPayload fillRect)
-                {
-                    errors.Add("FILL_RECT instruction payload is invalid.");
-                    return;
-                }
-
-                if (float.IsNaN(fillRect.X) || float.IsInfinity(fillRect.X)
-                    || float.IsNaN(fillRect.Y) || float.IsInfinity(fillRect.Y)
-                    || float.IsNaN(fillRect.Width) || float.IsInfinity(fillRect.Width)
-                    || float.IsNaN(fillRect.Height) || float.IsInfinity(fillRect.Height))
-                {
-                    errors.Add("FILL_RECT contains non-finite numeric values.");
-                }
-
-                if (fillRect.Width <= 0 || fillRect.Height <= 0)
-                {
-                    errors.Add("FILL_RECT width and height must be greater than zero.");
-                }
-
+                if (instruction.Payload is not FillRectPayload rect) errors.Add("FILL_RECT payload is invalid.");
+                else ValidateRect(rect.X, rect.Y, rect.Width, rect.Height, "FILL_RECT", errors);
                 break;
+            case SicOpcode.FillRoundRect:
+                if (instruction.Payload is not FillRoundRectPayload round) errors.Add("FILL_ROUND_RECT payload is invalid.");
+                else
+                {
+                    ValidateRect(round.X, round.Y, round.Width, round.Height, "FILL_ROUND_RECT", errors);
+                    if (!Finite(round.Radius) || round.Radius < 0 || round.Radius > MathF.Min(round.Width, round.Height) / 2)
+                        errors.Add("FILL_ROUND_RECT radius must be finite and between zero and half its shortest side.");
+                }
+                break;
+            case SicOpcode.FillCircle:
+                if (instruction.Payload is not FillCirclePayload circle) errors.Add("FILL_CIRCLE payload is invalid.");
+                else if (!Finite(circle.CenterX, circle.CenterY, circle.Radius) || circle.Radius <= 0) errors.Add("FILL_CIRCLE requires finite coordinates and a positive radius.");
+                break;
+            case SicOpcode.FillPolygon:
+                if (instruction.Payload is not FillPolygonPayload polygon) errors.Add("FILL_POLYGON payload is invalid.");
+                else if (polygon.Points.Count < 3 || polygon.Points.Any(p => !Finite(p.X, p.Y))) errors.Add("FILL_POLYGON requires at least three finite points.");
+                break;
+            case SicOpcode.FillLinearGradient:
+                if (instruction.Payload is not FillLinearGradientPayload gradient) errors.Add("FILL_LINEAR_GRADIENT payload is invalid.");
+                else
+                {
+                    ValidateRect(gradient.RegionX, gradient.RegionY, gradient.RegionWidth, gradient.RegionHeight, "FILL_LINEAR_GRADIENT", errors);
+                    if (!Finite(gradient.X0, gradient.Y0, gradient.X1, gradient.Y1)) errors.Add("FILL_LINEAR_GRADIENT axis must be finite.");
+                }
+                break;
+            case SicOpcode.DrawSymbol:
+                if (instruction.Payload is not DrawSymbolPayload draw) errors.Add("DRAW_SYMBOL payload is invalid.");
+                else if (!symbols.ContainsKey(draw.SymbolId)) errors.Add($"DRAW_SYMBOL references missing symbol {draw.SymbolId}.");
+                break;
+            case SicOpcode.Translate:
+                if (instruction.Payload is not TranslatePayload translate || !Finite(translate.DeltaX, translate.DeltaY)) errors.Add("TRANSLATE requires finite deltas.");
+                break;
+            case SicOpcode.Scale:
+                if (instruction.Payload is not ScalePayload scale || !Finite(scale.ScaleX, scale.ScaleY) || scale.ScaleX == 0 || scale.ScaleY == 0) errors.Add("SCALE requires finite, non-zero factors.");
+                break;
+            case SicOpcode.SetClipRect:
+                if (instruction.Payload is not SetClipRectPayload clip) errors.Add("SET_CLIP_RECT payload is invalid.");
+                else ValidateRect(clip.X, clip.Y, clip.Width, clip.Height, "SET_CLIP_RECT", errors);
+                break;
+        }
+    }
+
+    private static void ValidateRect(float x, float y, float width, float height, string name, List<string> errors)
+    {
+        if (!Finite(x, y, width, height)) errors.Add($"{name} contains non-finite values.");
+        if (width <= 0 || height <= 0) errors.Add($"{name} width and height must be greater than zero.");
+    }
+
+    private static bool Finite(params float[] values) => values.All(float.IsFinite);
+
+    private static void ValidateSymbolCycles(IReadOnlyDictionary<ushort, SicSymbol> symbols, List<string> errors)
+    {
+        Dictionary<ushort, VisitState> states = new();
+        Dictionary<ushort, int> longestCallChains = new();
+        HashSet<ushort> reportedCycles = new();
+        foreach (ushort root in symbols.Keys)
+        {
+            if (states.GetValueOrDefault(root) == VisitState.Complete) continue;
+
+            Stack<SymbolTraversalFrame> stack = new();
+            states[root] = VisitState.Active;
+            stack.Push(CreateFrame(root, symbols[root]));
+
+            while (stack.Count != 0)
+            {
+                SymbolTraversalFrame frame = stack.Peek();
+                if (!frame.TryTakeNext(out ushort referencedId))
+                {
+                    longestCallChains[frame.SymbolId] = frame.LongestCallChain;
+                    if (frame.LongestCallChain > SicConstants.MaximumSymbolDepth)
+                        errors.Add($"Symbol call chain from symbol {frame.SymbolId} exceeds the depth limit.");
+                    states[frame.SymbolId] = VisitState.Complete;
+                    stack.Pop();
+                    if (stack.Count != 0) stack.Peek().IncludeChild(frame.LongestCallChain);
+                    continue;
+                }
+                if (!symbols.TryGetValue(referencedId, out SicSymbol? referenced)) continue;
+
+                VisitState state = states.GetValueOrDefault(referencedId);
+                if (state == VisitState.Active)
+                {
+                    if (reportedCycles.Add(referencedId))
+                        errors.Add($"Circular symbol reference detected at symbol {referencedId}.");
+                    continue;
+                }
+                if (state == VisitState.Complete)
+                {
+                    frame.IncludeChild(longestCallChains[referencedId]);
+                    continue;
+                }
+
+                states[referencedId] = VisitState.Active;
+                stack.Push(CreateFrame(referencedId, referenced));
+            }
+        }
+    }
+
+    private static SymbolTraversalFrame CreateFrame(ushort id, SicSymbol symbol) =>
+        new(id, symbol.Instructions.Select(instruction => instruction.Payload).OfType<DrawSymbolPayload>()
+            .Select(payload => payload.SymbolId).ToArray());
+
+    private enum VisitState { Unvisited, Active, Complete }
+
+    private sealed class SymbolTraversalFrame(ushort symbolId, IReadOnlyList<ushort> references)
+    {
+        private int _index;
+        public ushort SymbolId { get; } = symbolId;
+        public int LongestCallChain { get; private set; } = 1;
+
+        public void IncludeChild(int childCallChain) =>
+            LongestCallChain = Math.Max(LongestCallChain, childCallChain + 1);
+
+        public bool TryTakeNext(out ushort symbolId)
+        {
+            if (_index >= references.Count) { symbolId = default; return false; }
+            symbolId = references[_index++];
+            return true;
         }
     }
 }

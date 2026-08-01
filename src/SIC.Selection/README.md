@@ -1,5 +1,3 @@
 # SIC.Selection
 
-Reserved for format selection logic between SIC, PNG, and WebP.
-
-No implementation is added yet.
+Selector determinista SIC/PNG/WebP. Las features de repetición, variación local y diversidad de color se conservan como preselección explicable, pero la decisión de almacenamiento compara el tamaño real del mejor candidato SIC exacto contra los bytes PNG y, cuando se proporciona, WebP lossless.

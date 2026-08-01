@@ -11,22 +11,25 @@ public sealed class SicExecutionPipeline
     private readonly SicBinaryLoader _loader;
     private readonly SicProgramValidator _validator;
     private readonly SicRenderer _renderer;
+    private readonly SicProgramNormalizer _normalizer;
 
     public SicExecutionPipeline()
-        : this(new SicBinaryLoader(), new SicProgramValidator(), new SicRenderer())
+        : this(new SicBinaryLoader(), new SicProgramValidator(), new SicRenderer(), new SicProgramNormalizer())
     {
     }
 
-    public SicExecutionPipeline(SicBinaryLoader loader, SicProgramValidator validator, SicRenderer renderer)
+    public SicExecutionPipeline(SicBinaryLoader loader, SicProgramValidator validator, SicRenderer renderer, SicProgramNormalizer? normalizer = null)
     {
         _loader = loader ?? throw new ArgumentNullException(nameof(loader));
         _validator = validator ?? throw new ArgumentNullException(nameof(validator));
         _renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
+        _normalizer = normalizer ?? new SicProgramNormalizer();
     }
 
     public SicImage LoadValidateExecuteRender(byte[] sicBytes)
     {
-        SicProgram program = _loader.Load(sicBytes);
+        SicProgram parsedProgram = _loader.Load(sicBytes);
+        SicProgram program = _normalizer.Normalize(parsedProgram);
 
         ValidationResult validation = _validator.Validate(program);
         if (!validation.IsValid)
@@ -45,6 +48,6 @@ public sealed class SicExecutionPipeline
             }
         }
 
-        return _renderer.Render(program.Header.CanvasWidth, program.Header.CanvasHeight, executableInstructions);
+        return _renderer.Render(program.Header.CanvasWidth, program.Header.CanvasHeight, executableInstructions, program.SymbolTable);
     }
 }

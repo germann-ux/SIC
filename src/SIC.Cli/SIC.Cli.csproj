@@ -9,5 +9,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SIC.Runtime\SIC.Runtime.csproj" />
+    <ProjectReference Include="..\SIC.Compiler\SIC.Compiler.csproj" />
+    <ProjectReference Include="..\SIC.Selection\SIC.Selection.csproj" />
+    <ProjectReference Include="..\SIC.Benchmarking\SIC.Benchmarking.csproj" />
   </ItemGroup>
 </Project>

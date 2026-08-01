@@ -20,6 +20,9 @@
     <ProjectReference Include="..\..\src\SIC.Validation\SIC.Validation.csproj" />
     <ProjectReference Include="..\..\src\SIC.Rendering\SIC.Rendering.csproj" />
     <ProjectReference Include="..\..\src\SIC.Contracts\SIC.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\SIC.Compiler\SIC.Compiler.csproj" />
+    <ProjectReference Include="..\..\src\SIC.Selection\SIC.Selection.csproj" />
+    <ProjectReference Include="..\..\src\SIC.Benchmarking\SIC.Benchmarking.csproj" />
   </ItemGroup>
 
   <ItemGroup>
