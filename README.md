@@ -39,8 +39,11 @@ sic benchmark input.png [baseline.webp]
 - `src/SIC.Compiler/`: decoder/compilador PNG.
 - `src/SIC.Selection/`: recomendación de formato.
 - `src/SIC.Benchmarking/`: protocolo programático reproducible.
+- `benchmarks/`: corpus determinista, harness de referencia y resultados completos versionados en JSON, CSV y Markdown.
 - `tests/`: pruebas por capa e integración.
 
 ## Límites actuales
 
 El compilador PNG inicial prioriza exactitud y trazabilidad sobre optimización geométrica avanzada. `PATT`, ruido, gradiente radial, rotación y contornos pertenecen a extensiones posteriores al perfil mínimo. El benchmark acepta un WebP pre-codificado para evitar fijar implícitamente un encoder, versión o política de calidad no comparable.
+
+Los resultados reproducibles más recientes están documentados en `benchmarks/results/2026-08-01_reference_report.md`; los datos sin redondear y hashes de cada artefacto están en el JSON contiguo.

@@ -7,3 +7,5 @@ TestResults/
 *.log
 *.cache
 .codebase-memory/
+__pycache__/
+*.py[cod]
