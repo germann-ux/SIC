@@ -92,6 +92,7 @@ public sealed class SicProgramValidator
             }
             ValidatePayload(instruction, symbols, context, errors);
         }
+        if (stackDepth != 0) errors.Add($"{context} has {stackDepth} unmatched PUSH_STATE instruction(s).");
         if (requireEnd && endCount != 1) errors.Add($"{context} must contain exactly one END instruction.");
         if (!requireEnd && endCount != 0) errors.Add($"{context} must not contain END.");
     }
@@ -168,27 +169,71 @@ public sealed class SicProgramValidator
 
     private static void ValidateSymbolCycles(IReadOnlyDictionary<ushort, SicSymbol> symbols, List<string> errors)
     {
-        HashSet<ushort> complete = new();
-        HashSet<ushort> active = new();
-        foreach (ushort id in symbols.Keys)
+        Dictionary<ushort, VisitState> states = new();
+        Dictionary<ushort, int> longestCallChains = new();
+        HashSet<ushort> reportedCycles = new();
+        foreach (ushort root in symbols.Keys)
         {
-            Visit(id, symbols, complete, active, errors);
+            if (states.GetValueOrDefault(root) == VisitState.Complete) continue;
+
+            Stack<SymbolTraversalFrame> stack = new();
+            states[root] = VisitState.Active;
+            stack.Push(CreateFrame(root, symbols[root]));
+
+            while (stack.Count != 0)
+            {
+                SymbolTraversalFrame frame = stack.Peek();
+                if (!frame.TryTakeNext(out ushort referencedId))
+                {
+                    longestCallChains[frame.SymbolId] = frame.LongestCallChain;
+                    if (frame.LongestCallChain > SicConstants.MaximumSymbolDepth)
+                        errors.Add($"Symbol call chain from symbol {frame.SymbolId} exceeds the depth limit.");
+                    states[frame.SymbolId] = VisitState.Complete;
+                    stack.Pop();
+                    if (stack.Count != 0) stack.Peek().IncludeChild(frame.LongestCallChain);
+                    continue;
+                }
+                if (!symbols.TryGetValue(referencedId, out SicSymbol? referenced)) continue;
+
+                VisitState state = states.GetValueOrDefault(referencedId);
+                if (state == VisitState.Active)
+                {
+                    if (reportedCycles.Add(referencedId))
+                        errors.Add($"Circular symbol reference detected at symbol {referencedId}.");
+                    continue;
+                }
+                if (state == VisitState.Complete)
+                {
+                    frame.IncludeChild(longestCallChains[referencedId]);
+                    continue;
+                }
+
+                states[referencedId] = VisitState.Active;
+                stack.Push(CreateFrame(referencedId, referenced));
+            }
         }
     }
 
-    private static void Visit(ushort id, IReadOnlyDictionary<ushort, SicSymbol> symbols, HashSet<ushort> complete, HashSet<ushort> active, List<string> errors)
+    private static SymbolTraversalFrame CreateFrame(ushort id, SicSymbol symbol) =>
+        new(id, symbol.Instructions.Select(instruction => instruction.Payload).OfType<DrawSymbolPayload>()
+            .Select(payload => payload.SymbolId).ToArray());
+
+    private enum VisitState { Unvisited, Active, Complete }
+
+    private sealed class SymbolTraversalFrame(ushort symbolId, IReadOnlyList<ushort> references)
     {
-        if (complete.Contains(id)) return;
-        if (!active.Add(id))
+        private int _index;
+        public ushort SymbolId { get; } = symbolId;
+        public int LongestCallChain { get; private set; } = 1;
+
+        public void IncludeChild(int childCallChain) =>
+            LongestCallChain = Math.Max(LongestCallChain, childCallChain + 1);
+
+        public bool TryTakeNext(out ushort symbolId)
         {
-            errors.Add($"Circular symbol reference detected at symbol {id}.");
-            return;
+            if (_index >= references.Count) { symbolId = default; return false; }
+            symbolId = references[_index++];
+            return true;
         }
-        foreach (DrawSymbolPayload draw in symbols[id].Instructions.Select(i => i.Payload).OfType<DrawSymbolPayload>())
-        {
-            if (symbols.ContainsKey(draw.SymbolId)) Visit(draw.SymbolId, symbols, complete, active, errors);
-        }
-        active.Remove(id);
-        complete.Add(id);
     }
 }

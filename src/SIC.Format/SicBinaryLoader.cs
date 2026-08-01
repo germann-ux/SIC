@@ -14,9 +14,9 @@ public sealed class SicBinaryLoader
     public SicProgram Load(Stream stream)
     {
         ArgumentNullException.ThrowIfNull(stream);
-        if (!stream.CanRead || !stream.CanSeek)
+        if (!stream.CanRead)
         {
-            throw new SicFormatException("Input stream must be readable and seekable.");
+            throw new SicFormatException("Input stream is not readable.");
         }
 
         Span<byte> headerBytes = stackalloc byte[SicConstants.HeaderSize];
@@ -30,13 +30,12 @@ public sealed class SicBinaryLoader
         IReadOnlyList<SicColor>? palette = null;
         int chunkCount = 0;
 
-        while (stream.Position < stream.Length)
+        while (TryReadChunk(stream, out Chunk chunk))
         {
             if (++chunkCount > SicConstants.MaximumChunks)
             {
                 throw new SicFormatException($"File exceeds the {SicConstants.MaximumChunks} chunk limit.");
             }
-            Chunk chunk = ReadChunk(stream);
             ValidateChunkHeader(chunk);
 
             switch (chunk.Type)
@@ -135,20 +134,27 @@ public sealed class SicBinaryLoader
         if ((header.GlobalFlags & ~flags) != 0) throw new SicFormatException("Header contains unsupported global flags.");
     }
 
-    private static Chunk ReadChunk(Stream stream)
+    private static bool TryReadChunk(Stream stream, out Chunk chunk)
     {
         Span<byte> chunkHeader = stackalloc byte[16];
-        ReadExactly(stream, chunkHeader, "Chunk header is truncated.");
+        int first = stream.ReadByte();
+        if (first < 0)
+        {
+            chunk = null!;
+            return false;
+        }
+        chunkHeader[0] = (byte)first;
+        ReadExactly(stream, chunkHeader[1..], "Chunk header is truncated.");
 
         uint length = BinaryPrimitives.ReadUInt32LittleEndian(chunkHeader.Slice(4, 4));
-        if (length > SicConstants.MaximumChunkPayloadBytes || length > stream.Length - stream.Position)
+        if (length > SicConstants.MaximumChunkPayloadBytes)
         {
-            throw new SicFormatException("Chunk length exceeds the remaining input size.");
+            throw new SicFormatException("Chunk payload exceeds the operational size limit.");
         }
 
         byte[] payload = new byte[(int)length];
         ReadExactly(stream, payload, "Chunk payload is truncated.");
-        Chunk chunk = new(
+        chunk = new Chunk(
             Encoding.ASCII.GetString(chunkHeader[..4]),
             BinaryPrimitives.ReadUInt16LittleEndian(chunkHeader.Slice(8, 2)),
             BinaryPrimitives.ReadUInt16LittleEndian(chunkHeader.Slice(10, 2)),
@@ -158,7 +164,7 @@ public sealed class SicBinaryLoader
         {
             throw new SicFormatException($"Chunk '{chunk.Type}' CRC32 does not match its payload.");
         }
-        return chunk;
+        return true;
     }
 
     private static void ValidateChunkHeader(Chunk chunk)

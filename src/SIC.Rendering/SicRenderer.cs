@@ -6,6 +6,15 @@ namespace SIC.Rendering;
 
 public sealed class SicRenderer
 {
+    private readonly int _maximumExecutedInstructions;
+
+    public SicRenderer(int maximumExecutedInstructions = SicConstants.MaximumExecutedInstructions)
+    {
+        if (maximumExecutedInstructions <= 0 || maximumExecutedInstructions > SicConstants.MaximumExecutedInstructions)
+            throw new ArgumentOutOfRangeException(nameof(maximumExecutedInstructions));
+        _maximumExecutedInstructions = maximumExecutedInstructions;
+    }
+
     public SicImage Render(uint width, uint height, IReadOnlyList<SicInstruction> instructions) =>
         Render(width, height, instructions, new Dictionary<ushort, SicSymbol>());
 
@@ -14,7 +23,7 @@ public sealed class SicRenderer
         ArgumentNullException.ThrowIfNull(instructions);
         ArgumentNullException.ThrowIfNull(symbols);
         SicImage image = new(width, height);
-        ExecutionContext context = new(image, symbols);
+        ExecutionContext context = new(image, symbols, _maximumExecutedInstructions);
         Execute(instructions, context, 0);
         return image;
     }
@@ -25,7 +34,7 @@ public sealed class SicRenderer
 
         foreach (SicInstruction instruction in instructions)
         {
-            if (++context.ExecutedInstructions > SicConstants.MaximumExecutedInstructions)
+            if (++context.ExecutedInstructions > context.MaximumExecutedInstructions)
                 throw new InvalidOperationException("Maximum executed instruction count exceeded.");
             switch (instruction.Payload)
             {
@@ -105,10 +114,17 @@ public sealed class SicRenderer
     {
         if (!Matrix3x2.Invert(context.State.Transform, out Matrix3x2 inverse)) throw new InvalidOperationException("Active transform is not invertible.");
         SicPoint[] bounds = TransformRectangle(x, y, width, height, context.State.Transform);
-        int startX = Math.Max(0, (int)MathF.Floor(bounds.Min(p => p.X)));
-        int startY = Math.Max(0, (int)MathF.Floor(bounds.Min(p => p.Y)));
-        int endX = Math.Min((int)context.Image.Width, (int)MathF.Ceiling(bounds.Max(p => p.X)));
-        int endY = Math.Min((int)context.Image.Height, (int)MathF.Ceiling(bounds.Max(p => p.Y)));
+        float minX = bounds.Min(point => point.X);
+        float minY = bounds.Min(point => point.Y);
+        float maxX = bounds.Max(point => point.X);
+        float maxY = bounds.Max(point => point.Y);
+        if (!float.IsFinite(minX) || !float.IsFinite(minY) || !float.IsFinite(maxX) || !float.IsFinite(maxY))
+            throw new InvalidOperationException("Transformed primitive bounds are not finite.");
+
+        int startX = (int)MathF.Floor(Math.Clamp(minX, 0f, (float)context.Image.Width));
+        int startY = (int)MathF.Floor(Math.Clamp(minY, 0f, (float)context.Image.Height));
+        int endX = (int)MathF.Ceiling(Math.Clamp(maxX, 0f, (float)context.Image.Width));
+        int endY = (int)MathF.Ceiling(Math.Clamp(maxY, 0f, (float)context.Image.Height));
 
         for (int py = startY; py < endY; py++)
         {
@@ -158,13 +174,14 @@ public sealed class SicRenderer
     private static byte Lerp(byte a, byte b, float t) => (byte)Math.Clamp((int)MathF.Round(a + ((b - a) * t)), 0, 255);
     private static float Squared(float value) => value * value;
 
-    private sealed class ExecutionContext(SicImage image, IReadOnlyDictionary<ushort, SicSymbol> symbols)
+    private sealed class ExecutionContext(SicImage image, IReadOnlyDictionary<ushort, SicSymbol> symbols, int maximumExecutedInstructions)
     {
         public SicImage Image { get; } = image;
         public IReadOnlyDictionary<ushort, SicSymbol> Symbols { get; } = symbols;
         public Stack<GraphicsState> Stack { get; } = new();
         public GraphicsState State { get; set; } = new(Matrix3x2.Identity, null);
         public int ExecutedInstructions { get; set; }
+        public int MaximumExecutedInstructions { get; } = maximumExecutedInstructions;
     }
 
     private sealed record GraphicsState(Matrix3x2 Transform, IReadOnlyList<SicPoint>? Clip);

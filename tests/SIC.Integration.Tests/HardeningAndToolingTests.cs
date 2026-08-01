@@ -64,6 +64,17 @@ public class HardeningAndToolingTests
     }
 
     [Fact]
+    public void Loader_AcceptsReadableNonSeekableStreams()
+    {
+        SicProgram program = new(new("SIC0", 0, 1, 1, 24, 1, 1, 0, 0), [new(SicOpcode.End, EndPayload.Instance)]);
+        using NonSeekableReadStream stream = new(new SicBinarySerializer().Serialize(program));
+
+        SicProgram loaded = new SicBinaryLoader().Load(stream);
+
+        Assert.Single(loaded.Instructions);
+    }
+
+    [Fact]
     public void Security_RejectsCanvasOutsideOperationalLimits()
     {
         SicProgram program = new(new("SIC0", 0, 1, 1, 24, 20_000, 20_000, 0, 0),
@@ -72,6 +83,28 @@ public class HardeningAndToolingTests
         Assert.False(result.IsValid);
         Assert.Contains(result.Errors, error => error.Contains("operational limits"));
         Assert.Throws<ArgumentOutOfRangeException>(() => new SicImage(20_000, 20_000));
+    }
+
+    [Fact]
+    public void Validator_RejectsUnbalancedStateAndDeepSymbolChainsIteratively()
+    {
+        Dictionary<ushort, SicSymbol> symbols = new();
+        for (ushort id = 0; id < 100; id++)
+        {
+            IReadOnlyList<SicInstruction> instructions = id == 99
+                ? Array.Empty<SicInstruction>()
+                : [new(SicOpcode.DrawSymbol, new DrawSymbolPayload((ushort)(id + 1)))];
+            symbols[id] = new(id, 0, 0, 1, 1, instructions);
+        }
+        SicProgram program = new(
+            new("SIC0", 0, 1, 1, 24, 1, 1, SicConstants.GlobalFlagHasSymbols, 0),
+            [new(SicOpcode.PushState, PushStatePayload.Instance), new(SicOpcode.End, EndPayload.Instance)],
+            Symbols: symbols);
+
+        var result = new SIC.Validation.SicProgramValidator().Validate(program);
+
+        Assert.Contains(result.Errors, error => error.Contains("unmatched PUSH_STATE"));
+        Assert.Contains(result.Errors, error => error.Contains("depth limit"));
     }
 
     [Fact]
@@ -104,6 +137,37 @@ public class HardeningAndToolingTests
         Assert.Equal((byte)255, image.Pixels[3]);
     }
 
+    [Fact]
+    public void Renderer_ClampsHugeFiniteTransformedBoundsToCanvas()
+    {
+        SicImage image = new SicRenderer().Render(4, 4,
+        [
+            new(SicOpcode.Scale, new ScalePayload(1e10f, 1e10f)),
+            new(SicOpcode.FillRect, new FillRectPayload(0, 0, 1, 1, new(1, 2, 3, 255))),
+            new(SicOpcode.End, EndPayload.Instance)
+        ]);
+
+        Assert.Equal((byte)1, image.Pixels[0]);
+        Assert.Equal((byte)1, image.Pixels[^4]);
+    }
+
+    [Fact]
+    public void Renderer_BoundsAcyclicExponentialSymbolExpansionByTotalBudget()
+    {
+        Dictionary<ushort, SicSymbol> symbols = new();
+        for (ushort id = 0; id < 8; id++)
+        {
+            DrawSymbolPayload next = new((ushort)(id + 1));
+            symbols[id] = new(id, 0, 0, 1, 1,
+                [new(SicOpcode.DrawSymbol, next), new(SicOpcode.DrawSymbol, next)]);
+        }
+        symbols[8] = new(8, 0, 0, 1, 1, [new(SicOpcode.FillRect, new FillRectPayload(0, 0, 1, 1, new(1, 2, 3, 255)))]);
+
+        SicRenderer renderer = new(maximumExecutedInstructions: 20);
+        Assert.Throws<InvalidOperationException>(() => renderer.Render(1, 1,
+            [new(SicOpcode.DrawSymbol, new DrawSymbolPayload(0)), new(SicOpcode.End, EndPayload.Instance)], symbols));
+    }
+
     private static byte[] Png(int width, int height, SicColor[] colors)
     {
         using MemoryStream output = new(); output.Write([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -127,5 +191,23 @@ public class HardeningAndToolingTests
     {
         Span<byte> length = stackalloc byte[4]; BinaryPrimitives.WriteUInt32BigEndian(length, (uint)payload.Length); output.Write(length);
         output.Write(System.Text.Encoding.ASCII.GetBytes(type)); output.Write(payload); output.Write(new byte[4]);
+    }
+
+    private sealed class NonSeekableReadStream(byte[] bytes) : Stream
+    {
+        private readonly MemoryStream _inner = new(bytes, writable: false);
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) => _inner.Read(buffer, offset, count);
+        public override int Read(Span<byte> buffer) => _inner.Read(buffer);
+        public override int ReadByte() => _inner.ReadByte();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        protected override void Dispose(bool disposing) { if (disposing) _inner.Dispose(); base.Dispose(disposing); }
     }
 }
