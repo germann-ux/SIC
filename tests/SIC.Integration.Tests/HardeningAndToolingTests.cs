@@ -178,6 +178,37 @@ public class HardeningAndToolingTests
     }
 
     [Fact]
+    public void Renderer_ClipsPartialPatternTilesToRequestedRegion()
+    {
+        SicColor red = new(255, 0, 0, 255);
+        SicSymbol tile = new(1, 0, 0, 2, 2,
+            [new(SicOpcode.FillRect, new FillRectPayload(0, 0, 2, 2, red))]);
+        SicImage image = new SicRenderer().Render(5, 3,
+        [
+            new(SicOpcode.DrawPattern, new DrawPatternPayload(1, 1, 1, 3, 1)),
+            new(SicOpcode.End, EndPayload.Instance)
+        ], new Dictionary<ushort, SicSymbol> { [1] = tile });
+
+        for (int y = 0; y < 3; y++)
+            for (int x = 0; x < 5; x++)
+                Assert.Equal(x is >= 1 and < 4 && y == 1 ? red.Alpha : (byte)0,
+                    image.Pixels[((y * 5) + x) * 4 + 3]);
+    }
+
+    [Fact]
+    public void Renderer_RejectsPathologicalPatternExpansionBeforeIterating()
+    {
+        SicSymbol tinyTile = new(1, 0, 0, float.Epsilon, float.Epsilon, []);
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => new SicRenderer().Render(1, 1,
+        [
+            new(SicOpcode.DrawPattern, new DrawPatternPayload(1, 0, 0, 1, 1)),
+            new(SicOpcode.End, EndPayload.Instance)
+        ], new Dictionary<ushort, SicSymbol> { [1] = tinyTile }));
+
+        Assert.Contains("operational limits", error.Message);
+    }
+
+    [Fact]
     public void Renderer_UsesSourceOverAlphaComposition()
     {
         SicRenderer renderer = new();

@@ -38,11 +38,13 @@ public sealed class SicPngCompiler
         List<MaterializedCandidate> exactCandidates, List<SicCompilationCandidate> reports)
     {
         byte[] bytes = new SicBinarySerializer().Serialize(program);
+        SicProgram emittedProgram = new SicBinaryLoader().Load(bytes);
         SicImage rendered = new SicRenderer().Render(
-            program.Header.CanvasWidth, program.Header.CanvasHeight, program.Instructions, program.SymbolTable);
+            emittedProgram.Header.CanvasWidth, emittedProgram.Header.CanvasHeight,
+            emittedProgram.Instructions, emittedProgram.SymbolTable);
         bool exact = source.Pixels.SequenceEqual(rendered.Pixels);
         reports.Add(new(strategy, bytes.Length, program.Instructions.Count, program.SymbolTable.Count, exact));
-        if (exact) exactCandidates.Add(new(strategy, program, bytes));
+        if (exact) exactCandidates.Add(new(strategy, emittedProgram, bytes));
     }
 
     private static SicProgram BuildRectangleProgram(SicImage image)

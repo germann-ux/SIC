@@ -2,7 +2,7 @@
   "schema_version": 1,
   "environment": {
     "timestamp_utc": "2026-08-01",
-    "platform": "Linux-6.12.13-x86_64-with-glibc2.39",
+    "platform": "Linux-6.18.35-x86_64-with-glibc2.39",
     "python": "3.14.4",
     "processor": "x86_64",
     "logical_cpus": 3,
@@ -64,55 +64,62 @@
           "strategy": "linear-gradient",
           "bytes": 96,
           "instruction_count": 3
+        },
+        {
+          "strategy": "tiled-pattern",
+          "bytes": 140,
+          "instruction_count": 3
         }
       ],
+      "measured_choice_without_webp": "SIC",
+      "measured_choice_with_webp": "WebP",
       "timings": {
         "png_encode": {
           "samples": 7,
-          "min_ms": 634.745073,
-          "median_ms": 1169.09899,
-          "mean_ms": 1063.0054227142857,
-          "p95_ms": 1264.839367,
-          "max_ms": 1264.839367,
-          "stddev_ms": 210.77913116518943
+          "min_ms": 625.827502,
+          "median_ms": 1077.182708,
+          "mean_ms": 947.9142294285714,
+          "p95_ms": 1230.238785,
+          "max_ms": 1230.238785,
+          "stddev_ms": 250.54440280631462
         },
         "webp_lossless_encode": {
           "samples": 7,
-          "min_ms": 0.858671,
-          "median_ms": 0.900834,
-          "mean_ms": 0.9021314285714286,
-          "p95_ms": 0.97494,
-          "max_ms": 0.97494,
-          "stddev_ms": 0.038706709063553994
+          "min_ms": 0.847612,
+          "median_ms": 0.891451,
+          "mean_ms": 0.8845464285714286,
+          "p95_ms": 0.906295,
+          "max_ms": 0.906295,
+          "stddev_ms": 0.02040041919637327
         },
         "sic_compile_reference": {
           "samples": 7,
-          "min_ms": 331.534675,
-          "median_ms": 334.654621,
-          "mean_ms": 345.5143872857143,
-          "p95_ms": 377.279841,
-          "max_ms": 377.279841,
-          "stddev_ms": 16.210720522142093
+          "min_ms": 329.269006,
+          "median_ms": 341.149923,
+          "mean_ms": 347.38279857142857,
+          "p95_ms": 373.550518,
+          "max_ms": 373.550518,
+          "stddev_ms": 16.22313388615382
         },
         "sic_render_reference": {
           "samples": 15,
-          "min_ms": 0.092453,
-          "median_ms": 0.098197,
-          "mean_ms": 0.1059572,
-          "p95_ms": 0.130955,
-          "max_ms": 0.174776,
-          "stddev_ms": 0.02109424524746026
+          "min_ms": 0.087232,
+          "median_ms": 0.091987,
+          "mean_ms": 0.09661306666666666,
+          "p95_ms": 0.107942,
+          "max_ms": 0.144186,
+          "stddev_ms": 0.01353521051907046
         }
       },
       "peak_traced_bytes": {
-        "png_encode": 564340,
+        "png_encode": 564308,
         "webp_encode_wrapper": 263533,
         "sic_compile_reference": 2988518,
         "sic_render_reference": 4726873
       },
       "throughput_megapixels_per_second": {
-        "sic_compile_reference": 0.1896766166955782,
-        "sic_render_reference": 618.513890514283
+        "sic_compile_reference": 0.1886564339671083,
+        "sic_render_reference": 678.3347456106696
       },
       "fidelity": {
         "sic_exact": true,
@@ -126,9 +133,7 @@
         "png": "0f7835cc6362d62929cfc2a28d71b2631c9acabd63e9cbaf4a4ec2d2a5b70777",
         "webp_lossless": "91b77e7d3d83bf0f7aee32d7d3ab10afee683ba8f694ea36133606e32add310a",
         "sic": "0293331774c0a5a8075119f3649288bd6c63991262273ebafc83269e1c83740c"
-      },
-      "measured_choice_without_webp": "SIC",
-      "measured_choice_with_webp": "WebP"
+      }
     },
     {
       "case": "a_ui_card",
@@ -171,53 +176,55 @@
           "instruction_count": 12
         }
       ],
+      "measured_choice_without_webp": "SIC",
+      "measured_choice_with_webp": "WebP",
       "timings": {
         "png_encode": {
           "samples": 7,
-          "min_ms": 607.284143,
-          "median_ms": 846.182354,
-          "mean_ms": 847.5311352857143,
-          "p95_ms": 1115.868459,
-          "max_ms": 1115.868459,
-          "stddev_ms": 175.61582955575233
+          "min_ms": 597.093076,
+          "median_ms": 827.655398,
+          "mean_ms": 797.9920261428572,
+          "p95_ms": 1023.236271,
+          "max_ms": 1023.236271,
+          "stddev_ms": 154.28775276815807
         },
         "webp_lossless_encode": {
           "samples": 7,
-          "min_ms": 1.939579,
-          "median_ms": 1.952339,
-          "mean_ms": 1.955562,
-          "p95_ms": 1.996715,
-          "max_ms": 1.996715,
-          "stddev_ms": 0.01817887124422983
+          "min_ms": 1.899812,
+          "median_ms": 1.947348,
+          "mean_ms": 1.9479325714285713,
+          "p95_ms": 2.021824,
+          "max_ms": 2.021824,
+          "stddev_ms": 0.034877911036140026
         },
         "sic_compile_reference": {
           "samples": 7,
-          "min_ms": 624.026809,
-          "median_ms": 647.96588,
-          "mean_ms": 668.3706637142857,
-          "p95_ms": 742.207483,
-          "max_ms": 742.207483,
-          "stddev_ms": 39.910341196811295
+          "min_ms": 625.428559,
+          "median_ms": 703.238537,
+          "mean_ms": 691.1277015714286,
+          "p95_ms": 762.559435,
+          "max_ms": 762.559435,
+          "stddev_ms": 50.04152809697567
         },
         "sic_render_reference": {
           "samples": 15,
-          "min_ms": 0.912991,
-          "median_ms": 0.946615,
-          "mean_ms": 0.9504128666666667,
-          "p95_ms": 0.985427,
-          "max_ms": 1.00158,
-          "stddev_ms": 0.02869133496572713
+          "min_ms": 0.91681,
+          "median_ms": 0.958998,
+          "mean_ms": 1.0196614,
+          "p95_ms": 1.218628,
+          "max_ms": 1.283857,
+          "stddev_ms": 0.11922671534282911
         }
       },
       "peak_traced_bytes": {
         "png_encode": 564439,
         "webp_encode_wrapper": 263437,
-        "sic_compile_reference": 2991541,
+        "sic_compile_reference": 2991605,
         "sic_render_reference": 4727889
       },
       "throughput_megapixels_per_second": {
-        "sic_compile_reference": 0.09805337600516717,
-        "sic_render_reference": 68.95529542844993
+        "sic_compile_reference": 0.09482473333218984,
+        "sic_render_reference": 64.27231628067905
       },
       "fidelity": {
         "sic_exact": true,
@@ -231,9 +238,7 @@
         "png": "478922f7e916f48c4f4a3f43fc9e2abfece9d3ea909154a5e0fe96ce3cecc4bd",
         "webp_lossless": "c48547ae4631600d6975fac25cb60bc4b1cf0693860d3e1c201c3b2b41815774",
         "sic": "069daa7c816d8edb8fc9006cf84ad69a4fb92015fe6b34ee4b696154619c3ab6"
-      },
-      "measured_choice_without_webp": "SIC",
-      "measured_choice_with_webp": "WebP"
+      }
     },
     {
       "case": "b_vertical_stripes",
@@ -251,24 +256,24 @@
         "raw_rgba": 262144,
         "png": 689,
         "webp_lossless": 52,
-        "sic": 244
+        "sic": 164
       },
       "bits_per_pixel": {
         "png": 0.0841064453125,
         "webp_lossless": 0.00634765625,
-        "sic": 0.02978515625
+        "sic": 0.02001953125
       },
       "ratios": {
-        "sic_to_png": 0.35413642960812775,
-        "sic_to_webp": 4.6923076923076925,
+        "sic_to_png": 0.23802612481857766,
+        "sic_to_webp": 3.1538461538461537,
         "png_to_webp": 13.25
       },
       "savings_percent": {
-        "sic_vs_png": 64.58635703918722,
-        "sic_vs_webp": -369.2307692307692
+        "sic_vs_png": 76.19738751814224,
+        "sic_vs_webp": -215.3846153846154
       },
-      "instruction_count": 10,
-      "strategy": "merged-rectangles",
+      "instruction_count": 3,
+      "strategy": "tiled-pattern",
       "candidates": [
         {
           "strategy": "merged-rectangles",
@@ -276,58 +281,60 @@
           "instruction_count": 10
         },
         {
-          "strategy": "periodic-symbol",
-          "bytes": 57484,
-          "instruction_count": 8194
+          "strategy": "tiled-pattern",
+          "bytes": 164,
+          "instruction_count": 3
         }
       ],
+      "measured_choice_without_webp": "SIC",
+      "measured_choice_with_webp": "WebP",
       "timings": {
         "png_encode": {
           "samples": 7,
-          "min_ms": 634.406183,
-          "median_ms": 944.076108,
-          "mean_ms": 1022.1176621428572,
-          "p95_ms": 1434.512626,
-          "max_ms": 1434.512626,
-          "stddev_ms": 262.9808764847226
+          "min_ms": 654.851503,
+          "median_ms": 927.112179,
+          "mean_ms": 1008.4841317142857,
+          "p95_ms": 1464.840115,
+          "max_ms": 1464.840115,
+          "stddev_ms": 282.42713344600236
         },
         "webp_lossless_encode": {
           "samples": 7,
-          "min_ms": 14.415381,
-          "median_ms": 14.497894,
-          "mean_ms": 14.504965714285714,
-          "p95_ms": 14.615838,
-          "max_ms": 14.615838,
-          "stddev_ms": 0.06918472833078171
+          "min_ms": 14.566379,
+          "median_ms": 14.790725,
+          "mean_ms": 15.206283714285714,
+          "p95_ms": 16.770755,
+          "max_ms": 16.770755,
+          "stddev_ms": 0.8217204221660653
         },
         "sic_compile_reference": {
           "samples": 7,
-          "min_ms": 352.471181,
-          "median_ms": 361.778317,
-          "mean_ms": 361.22288214285715,
-          "p95_ms": 368.167799,
-          "max_ms": 368.167799,
-          "stddev_ms": 5.451989351953448
+          "min_ms": 327.105621,
+          "median_ms": 351.718049,
+          "mean_ms": 350.02924,
+          "p95_ms": 370.718205,
+          "max_ms": 370.718205,
+          "stddev_ms": 13.80375348489959
         },
         "sic_render_reference": {
           "samples": 15,
-          "min_ms": 5.045649,
-          "median_ms": 5.14688,
-          "mean_ms": 5.1686398,
-          "p95_ms": 5.256502,
-          "max_ms": 5.350231,
-          "stddev_ms": 0.07576797425931353
+          "min_ms": 84.406863,
+          "median_ms": 87.656224,
+          "mean_ms": 88.26587146666667,
+          "p95_ms": 93.250606,
+          "max_ms": 95.862814,
+          "stddev_ms": 3.2179000621431135
         }
       },
       "peak_traced_bytes": {
         "png_encode": 564460,
         "webp_encode_wrapper": 263197,
-        "sic_compile_reference": 2992845,
-        "sic_render_reference": 4727097
+        "sic_compile_reference": 2991581,
+        "sic_render_reference": 4733904
       },
       "throughput_megapixels_per_second": {
-        "sic_compile_reference": 0.18142815209054694,
-        "sic_render_reference": 12.67954481950938
+        "sic_compile_reference": 0.18723007255051033,
+        "sic_render_reference": 0.7424840304754649
       },
       "fidelity": {
         "sic_exact": true,
@@ -340,10 +347,8 @@
         "rgba": "769d02be5e0787913accd2913cc7438f456cba9f70f0b2db288a2c71088f966b",
         "png": "6bd8bd8db4046df96f5f2f33f396476d675c2b1bb039731fba18cff01af9ab41",
         "webp_lossless": "e49c46c3a8cc2e244cccede34fa217a7a08622e63f7eaf24d4d619f637c39999",
-        "sic": "b0c42a26c68131b981ecb23b8078ffc46efadb92970532366fbd06b6c168df55"
-      },
-      "measured_choice_without_webp": "SIC",
-      "measured_choice_with_webp": "WebP"
+        "sic": "67df6dfb785f41ecd6cda611cb19f17117b799e7ac03439e4796bf952bf8f841"
+      }
     },
     {
       "case": "c_checkerboard_8px",
@@ -361,24 +366,24 @@
         "raw_rgba": 262144,
         "png": 875,
         "webp_lossless": 66,
-        "sic": 7356
+        "sic": 212
       },
       "bits_per_pixel": {
         "png": 0.1068115234375,
         "webp_lossless": 0.008056640625,
-        "sic": 0.89794921875
+        "sic": 0.02587890625
       },
       "ratios": {
-        "sic_to_png": 8.406857142857143,
-        "sic_to_webp": 111.45454545454545,
+        "sic_to_png": 0.2422857142857143,
+        "sic_to_webp": 3.212121212121212,
         "png_to_webp": 13.257575757575758
       },
       "savings_percent": {
-        "sic_vs_png": -740.6857142857143,
-        "sic_vs_webp": -11045.454545454546
+        "sic_vs_png": 75.77142857142857,
+        "sic_vs_webp": -221.2121212121212
       },
-      "instruction_count": 1026,
-      "strategy": "periodic-symbol",
+      "instruction_count": 3,
+      "strategy": "tiled-pattern",
       "candidates": [
         {
           "strategy": "merged-rectangles",
@@ -386,58 +391,60 @@
           "instruction_count": 514
         },
         {
-          "strategy": "periodic-symbol",
-          "bytes": 7356,
-          "instruction_count": 1026
+          "strategy": "tiled-pattern",
+          "bytes": 212,
+          "instruction_count": 3
         }
       ],
+      "measured_choice_without_webp": "SIC",
+      "measured_choice_with_webp": "WebP",
       "timings": {
         "png_encode": {
           "samples": 7,
-          "min_ms": 625.551129,
-          "median_ms": 789.623084,
-          "mean_ms": 797.7626594285714,
-          "p95_ms": 915.31507,
-          "max_ms": 915.31507,
-          "stddev_ms": 92.56874506867473
+          "min_ms": 653.096663,
+          "median_ms": 1033.527454,
+          "mean_ms": 934.0037132857143,
+          "p95_ms": 1204.966726,
+          "max_ms": 1204.966726,
+          "stddev_ms": 202.12786041809375
         },
         "webp_lossless_encode": {
           "samples": 7,
-          "min_ms": 5.258589,
-          "median_ms": 5.340024,
-          "mean_ms": 5.347666142857142,
-          "p95_ms": 5.519913,
-          "max_ms": 5.519913,
-          "stddev_ms": 0.08212676044197705
+          "min_ms": 5.344026,
+          "median_ms": 5.630906,
+          "mean_ms": 5.602314428571429,
+          "p95_ms": 5.876266,
+          "max_ms": 5.876266,
+          "stddev_ms": 0.1725119226180837
         },
         "sic_compile_reference": {
           "samples": 7,
-          "min_ms": 363.366105,
-          "median_ms": 384.999372,
-          "mean_ms": 395.444651,
-          "p95_ms": 442.507555,
-          "max_ms": 442.507555,
-          "stddev_ms": 28.392844909224216
+          "min_ms": 368.501891,
+          "median_ms": 416.308818,
+          "mean_ms": 418.1085615714286,
+          "p95_ms": 479.046855,
+          "max_ms": 479.046855,
+          "stddev_ms": 35.123383524201024
         },
         "sic_render_reference": {
           "samples": 15,
-          "min_ms": 29.553723,
-          "median_ms": 30.897,
-          "mean_ms": 31.570649333333332,
-          "p95_ms": 33.445952,
-          "max_ms": 38.811679,
-          "stddev_ms": 2.105661774978329
+          "min_ms": 32.954353,
+          "median_ms": 34.68296,
+          "mean_ms": 35.930568799999996,
+          "p95_ms": 40.362795,
+          "max_ms": 46.125798,
+          "stddev_ms": 3.443601477517673
         }
       },
       "peak_traced_bytes": {
         "png_encode": 564646,
         "webp_encode_wrapper": 263171,
-        "sic_compile_reference": 3107327,
-        "sic_render_reference": 4740032
+        "sic_compile_reference": 3100151,
+        "sic_render_reference": 4733392
       },
       "throughput_megapixels_per_second": {
-        "sic_compile_reference": 0.1657273649656725,
-        "sic_render_reference": 2.075852140640165
+        "sic_compile_reference": 0.1567439799694319,
+        "sic_render_reference": 1.8239622190450826
       },
       "fidelity": {
         "sic_exact": true,
@@ -450,10 +457,8 @@
         "rgba": "98a83c429f3c3611e96088bda58e5427942aec4e693a5e7d382b1e2cbb7728d0",
         "png": "5ec0b53c1ba2960f668869000b5d5e49a71f0bc2e8bf317ad6e505c9dfcb41d5",
         "webp_lossless": "4d12d792b431d71070fdd8d5681ea20578a7ab39270e94822d7d9932b4244b95",
-        "sic": "90e74d23790e05674bd2185a6ddf5935ccda5b79043707cd9acf1a75591b97a1"
-      },
-      "measured_choice_without_webp": "PNG",
-      "measured_choice_with_webp": "WebP"
+        "sic": "293ae15ac2a5799df2047fcf8633db9557676e61190d9d9f103228f2f9cbd897"
+      }
     },
     {
       "case": "c_pixel_art_tiles",
@@ -471,24 +476,24 @@
         "raw_rgba": 262144,
         "png": 1219,
         "webp_lossless": 200,
-        "sic": 2724
+        "sic": 2636
       },
       "bits_per_pixel": {
         "png": 0.1488037109375,
         "webp_lossless": 0.0244140625,
-        "sic": 0.33251953125
+        "sic": 0.32177734375
       },
       "ratios": {
-        "sic_to_png": 2.23461853978671,
-        "sic_to_webp": 13.62,
+        "sic_to_png": 2.162428219852338,
+        "sic_to_webp": 13.18,
         "png_to_webp": 6.095
       },
       "savings_percent": {
-        "sic_vs_png": -123.46185397867102,
-        "sic_vs_webp": -1262.0
+        "sic_vs_png": -116.24282198523379,
+        "sic_vs_webp": -1218.0
       },
-      "instruction_count": 18,
-      "strategy": "periodic-symbol",
+      "instruction_count": 3,
+      "strategy": "tiled-pattern",
       "candidates": [
         {
           "strategy": "merged-rectangles",
@@ -496,58 +501,60 @@
           "instruction_count": 322
         },
         {
-          "strategy": "periodic-symbol",
-          "bytes": 2724,
-          "instruction_count": 18
+          "strategy": "tiled-pattern",
+          "bytes": 2636,
+          "instruction_count": 3
         }
       ],
+      "measured_choice_without_webp": "PNG",
+      "measured_choice_with_webp": "WebP",
       "timings": {
         "png_encode": {
           "samples": 7,
-          "min_ms": 609.839452,
-          "median_ms": 764.030752,
-          "mean_ms": 778.8728552857143,
-          "p95_ms": 1002.591522,
-          "max_ms": 1002.591522,
-          "stddev_ms": 132.07461784201385
+          "min_ms": 688.08152,
+          "median_ms": 948.635141,
+          "mean_ms": 934.9842557142857,
+          "p95_ms": 1092.191095,
+          "max_ms": 1092.191095,
+          "stddev_ms": 123.15160185399998
         },
         "webp_lossless_encode": {
           "samples": 7,
-          "min_ms": 2.791416,
-          "median_ms": 2.863212,
-          "mean_ms": 2.9998104285714287,
-          "p95_ms": 3.473007,
-          "max_ms": 3.473007,
-          "stddev_ms": 0.2327297779920844
+          "min_ms": 2.788885,
+          "median_ms": 2.808241,
+          "mean_ms": 2.822266142857143,
+          "p95_ms": 2.877551,
+          "max_ms": 2.877551,
+          "stddev_ms": 0.03596667928763503
         },
         "sic_compile_reference": {
           "samples": 7,
-          "min_ms": 459.122914,
-          "median_ms": 489.92748,
-          "mean_ms": 499.4174582857143,
-          "p95_ms": 546.293713,
-          "max_ms": 546.293713,
-          "stddev_ms": 33.87820446807426
+          "min_ms": 456.877178,
+          "median_ms": 480.612531,
+          "mean_ms": 499.0092447142857,
+          "p95_ms": 546.609223,
+          "max_ms": 546.609223,
+          "stddev_ms": 34.28175182738179
         },
         "sic_render_reference": {
           "samples": 15,
-          "min_ms": 15.840022,
-          "median_ms": 16.280017,
-          "mean_ms": 16.461500133333335,
-          "p95_ms": 16.8811,
-          "max_ms": 18.114119,
-          "stddev_ms": 0.5501385181413696
+          "min_ms": 15.619757,
+          "median_ms": 15.829796,
+          "mean_ms": 18.3471494,
+          "p95_ms": 31.392576,
+          "max_ms": 31.521779,
+          "stddev_ms": 5.26683466628838
         }
       },
       "peak_traced_bytes": {
-        "png_encode": 565022,
+        "png_encode": 564990,
         "webp_encode_wrapper": 263305,
-        "sic_compile_reference": 3062119,
-        "sic_render_reference": 4769336
+        "sic_compile_reference": 3062031,
+        "sic_render_reference": 4769752
       },
       "throughput_megapixels_per_second": {
-        "sic_compile_reference": 0.13122488794235776,
-        "sic_render_reference": 3.981168148053189
+        "sic_compile_reference": 0.13133223621442824,
+        "sic_render_reference": 3.5719990376270663
       },
       "fidelity": {
         "sic_exact": true,
@@ -560,10 +567,8 @@
         "rgba": "945548f7e323a6d3056d23dfb822a28f0ae7bbfc227bdefbf45200b5692e180e",
         "png": "c21ceb8167bf2515539360aff89a5aff0b6099c35003d2d5730356bc66e0de49",
         "webp_lossless": "e3428ee6eb228e4fa79de1f7d5042687b3df3776324235c67c26c292a6c32dde",
-        "sic": "df96a3291091c3aa82fe3234f5e3ce08d1e99def7a9b94e404ef46223d4df6c9"
-      },
-      "measured_choice_without_webp": "PNG",
-      "measured_choice_with_webp": "WebP"
+        "sic": "71de56617d4988a55140f9b8da5f2e9d8b831419b034439dcb2dd53f7c086f1e"
+      }
     },
     {
       "case": "d_linear_gradient",
@@ -611,58 +616,60 @@
           "instruction_count": 3
         },
         {
-          "strategy": "periodic-symbol",
-          "bytes": 13404,
-          "instruction_count": 1026
+          "strategy": "tiled-pattern",
+          "bytes": 6260,
+          "instruction_count": 3
         }
       ],
+      "measured_choice_without_webp": "SIC",
+      "measured_choice_with_webp": "WebP",
       "timings": {
         "png_encode": {
           "samples": 7,
-          "min_ms": 634.695582,
-          "median_ms": 935.436506,
-          "mean_ms": 1047.7129462857142,
-          "p95_ms": 1573.873849,
-          "max_ms": 1573.873849,
-          "stddev_ms": 340.26936486440707
+          "min_ms": 614.998092,
+          "median_ms": 912.601441,
+          "mean_ms": 1009.7028288571429,
+          "p95_ms": 1443.481023,
+          "max_ms": 1443.481023,
+          "stddev_ms": 311.8108575804752
         },
         "webp_lossless_encode": {
           "samples": 7,
-          "min_ms": 8.450447,
-          "median_ms": 8.867798,
-          "mean_ms": 9.397670142857143,
-          "p95_ms": 11.482964,
-          "max_ms": 11.482964,
-          "stddev_ms": 1.0270340277466719
+          "min_ms": 8.409421,
+          "median_ms": 8.651939,
+          "mean_ms": 8.630994571428571,
+          "p95_ms": 8.73572,
+          "max_ms": 8.73572,
+          "stddev_ms": 0.10869316587119007
         },
         "sic_compile_reference": {
           "samples": 7,
-          "min_ms": 437.850274,
-          "median_ms": 465.746654,
-          "mean_ms": 486.84781742857143,
-          "p95_ms": 531.096276,
-          "max_ms": 531.096276,
-          "stddev_ms": 38.096316148051734
+          "min_ms": 428.620926,
+          "median_ms": 475.43815,
+          "mean_ms": 487.076796,
+          "p95_ms": 554.506164,
+          "max_ms": 554.506164,
+          "stddev_ms": 41.35641921733534
         },
         "sic_render_reference": {
           "samples": 15,
-          "min_ms": 714.617048,
-          "median_ms": 1119.980909,
-          "mean_ms": 1099.7001918,
-          "p95_ms": 1173.252515,
-          "max_ms": 1216.233352,
-          "stddev_ms": 111.28529072720464
+          "min_ms": 742.820366,
+          "median_ms": 1136.559633,
+          "mean_ms": 1105.8847986,
+          "p95_ms": 1175.030978,
+          "max_ms": 1188.13525,
+          "stddev_ms": 109.45207150681057
         }
       },
       "peak_traced_bytes": {
         "png_encode": 564437,
         "webp_encode_wrapper": 263175,
-        "sic_compile_reference": 3059487,
+        "sic_compile_reference": 3059455,
         "sic_render_reference": 4726789
       },
       "throughput_megapixels_per_second": {
-        "sic_compile_reference": 0.13461290706025442,
-        "sic_render_reference": 0.05959442445193179
+        "sic_compile_reference": 0.13454962449083696,
+        "sic_render_reference": 0.05926114553972132
       },
       "fidelity": {
         "sic_exact": true,
@@ -676,9 +683,7 @@
         "png": "3ef68b453a1e460078f6207f47d5ec5a68d1a6935804a796f58d73f4a549dd5c",
         "webp_lossless": "32893b5e2221d51883193c9bb180e217d33f2e13b505141696d288d258580b24",
         "sic": "31269411ae40ec8d4934490ffb3190f01c76ab76a69c656f555a319924211ba7"
-      },
-      "measured_choice_without_webp": "SIC",
-      "measured_choice_with_webp": "WebP"
+      }
     },
     {
       "case": "f_radial_illustration",
@@ -721,42 +726,44 @@
           "instruction_count": 38255
         }
       ],
+      "measured_choice_without_webp": "PNG",
+      "measured_choice_with_webp": "WebP",
       "timings": {
         "png_encode": {
           "samples": 7,
-          "min_ms": 781.294278,
-          "median_ms": 943.88174,
-          "mean_ms": 1085.7608461428572,
-          "p95_ms": 1427.708999,
-          "max_ms": 1427.708999,
-          "stddev_ms": 258.7109883234806
+          "min_ms": 805.494977,
+          "median_ms": 1001.114314,
+          "mean_ms": 1133.865906,
+          "p95_ms": 1471.17526,
+          "max_ms": 1471.17526,
+          "stddev_ms": 266.5951442690305
         },
         "webp_lossless_encode": {
           "samples": 7,
-          "min_ms": 33.109047,
-          "median_ms": 34.809037,
-          "mean_ms": 34.481561142857146,
-          "p95_ms": 35.584127,
-          "max_ms": 35.584127,
-          "stddev_ms": 0.8651780022990209
+          "min_ms": 33.01181,
+          "median_ms": 34.779452,
+          "mean_ms": 36.000481,
+          "p95_ms": 44.022704,
+          "max_ms": 44.022704,
+          "stddev_ms": 3.709751615523682
         },
         "sic_compile_reference": {
           "samples": 7,
-          "min_ms": 783.599948,
-          "median_ms": 823.876118,
-          "mean_ms": 824.962119,
-          "p95_ms": 867.088053,
-          "max_ms": 867.088053,
-          "stddev_ms": 28.163265777518234
+          "min_ms": 806.685724,
+          "median_ms": 830.941936,
+          "mean_ms": 856.8647514285715,
+          "p95_ms": 927.962625,
+          "max_ms": 927.962625,
+          "stddev_ms": 47.252023612561864
         },
         "sic_render_reference": {
           "samples": 15,
-          "min_ms": 323.525643,
-          "median_ms": 369.41044,
-          "mean_ms": 365.2076742666667,
-          "p95_ms": 391.832036,
-          "max_ms": 392.646083,
-          "stddev_ms": 18.217829894090663
+          "min_ms": 308.502804,
+          "median_ms": 390.986761,
+          "mean_ms": 373.50686973333336,
+          "p95_ms": 406.969705,
+          "max_ms": 408.187897,
+          "stddev_ms": 32.56124280040367
         }
       },
       "peak_traced_bytes": {
@@ -766,8 +773,8 @@
         "sic_render_reference": 5645073
       },
       "throughput_megapixels_per_second": {
-        "sic_compile_reference": 0.07944122340967755,
-        "sic_render_reference": 0.17944858396416677
+        "sic_compile_reference": 0.07648348224237009,
+        "sic_render_reference": 0.17546129753059073
       },
       "fidelity": {
         "sic_exact": true,
@@ -781,9 +788,7 @@
         "png": "7defdb7f346433750260b9731d9f29f118ba33bb17d78f5407b0fc6952c374f4",
         "webp_lossless": "8a38a19297bb8b1a41d8acfa2ff5b232d55451537d09414a41ed119920776006",
         "sic": "0886db0eae7b21f1c973128a64bb67ea5d3b9e9e68db1707c0fd9320e469d8b4"
-      },
-      "measured_choice_without_webp": "PNG",
-      "measured_choice_with_webp": "WebP"
+      }
     },
     {
       "case": "g_photo_like",
@@ -826,42 +831,44 @@
           "instruction_count": 65058
         }
       ],
+      "measured_choice_without_webp": "PNG",
+      "measured_choice_with_webp": "WebP",
       "timings": {
         "png_encode": {
           "samples": 7,
-          "min_ms": 725.285801,
-          "median_ms": 1008.125966,
-          "mean_ms": 958.9221082857142,
-          "p95_ms": 1117.193526,
-          "max_ms": 1117.193526,
-          "stddev_ms": 119.21076326849449
+          "min_ms": 697.911924,
+          "median_ms": 998.322162,
+          "mean_ms": 926.3185371428572,
+          "p95_ms": 1093.890331,
+          "max_ms": 1093.890331,
+          "stddev_ms": 146.5407208974842
         },
         "webp_lossless_encode": {
           "samples": 7,
-          "min_ms": 164.50386,
-          "median_ms": 169.18035,
-          "mean_ms": 170.15912757142857,
-          "p95_ms": 179.896909,
-          "max_ms": 179.896909,
-          "stddev_ms": 4.993533805172212
+          "min_ms": 163.080731,
+          "median_ms": 173.365535,
+          "mean_ms": 175.81149642857142,
+          "p95_ms": 202.397428,
+          "max_ms": 202.397428,
+          "stddev_ms": 12.776413526582095
         },
         "sic_compile_reference": {
           "samples": 7,
-          "min_ms": 963.976694,
-          "median_ms": 1029.653444,
-          "mean_ms": 1030.0713767142856,
-          "p95_ms": 1137.877088,
-          "max_ms": 1137.877088,
-          "stddev_ms": 58.33004283181686
+          "min_ms": 964.881677,
+          "median_ms": 1054.245095,
+          "mean_ms": 1046.2911102857142,
+          "p95_ms": 1130.147186,
+          "max_ms": 1130.147186,
+          "stddev_ms": 64.01614110729047
         },
         "sic_render_reference": {
           "samples": 15,
-          "min_ms": 465.084741,
-          "median_ms": 586.808066,
-          "mean_ms": 571.0739482,
-          "p95_ms": 609.774652,
-          "max_ms": 611.74695,
-          "stddev_ms": 41.84234769077392
+          "min_ms": 463.752235,
+          "median_ms": 580.867804,
+          "mean_ms": 570.7357132666666,
+          "p95_ms": 604.15892,
+          "max_ms": 623.817019,
+          "stddev_ms": 35.117583293349135
         }
       },
       "peak_traced_bytes": {
@@ -871,8 +878,8 @@
         "sic_render_reference": 6288377
       },
       "throughput_megapixels_per_second": {
-        "sic_compile_reference": 0.06362277554886173,
-        "sic_render_reference": 0.11475921849800116
+        "sic_compile_reference": 0.06263648745147406,
+        "sic_render_reference": 0.11482722821899076
       },
       "fidelity": {
         "sic_exact": true,
@@ -886,9 +893,7 @@
         "png": "1947d091c1559f6e2ee0fe54b337bb51abff5798bd3eba3547d59bde2fe9a16e",
         "webp_lossless": "20c9523d3bd4753f140a3b26d10d835f3ae353324a3e646e06d04a1d37468e52",
         "sic": "8e85fa94c803bdc44926755cf1e021ab4020942deab568a59c6dd07e0ec226a9"
-      },
-      "measured_choice_without_webp": "PNG",
-      "measured_choice_with_webp": "WebP"
+      }
     },
     {
       "case": "g_noise",
@@ -931,42 +936,44 @@
           "instruction_count": 65535
         }
       ],
+      "measured_choice_without_webp": "PNG",
+      "measured_choice_with_webp": "WebP",
       "timings": {
         "png_encode": {
           "samples": 7,
-          "min_ms": 681.466189,
-          "median_ms": 1038.40688,
-          "mean_ms": 981.5771198571429,
-          "p95_ms": 1195.397221,
-          "max_ms": 1195.397221,
-          "stddev_ms": 191.06486874727443
+          "min_ms": 688.270561,
+          "median_ms": 1130.051502,
+          "mean_ms": 1051.9726965714285,
+          "p95_ms": 1224.754075,
+          "max_ms": 1224.754075,
+          "stddev_ms": 189.34522340713144
         },
         "webp_lossless_encode": {
           "samples": 7,
-          "min_ms": 28.834024,
-          "median_ms": 31.019614,
-          "mean_ms": 30.99021,
-          "p95_ms": 33.521655,
-          "max_ms": 33.521655,
-          "stddev_ms": 1.6631299334887477
+          "min_ms": 30.136212,
+          "median_ms": 33.785783,
+          "mean_ms": 32.867922,
+          "p95_ms": 35.328969,
+          "max_ms": 35.328969,
+          "stddev_ms": 1.7330185318459321
         },
         "sic_compile_reference": {
           "samples": 7,
-          "min_ms": 944.620012,
-          "median_ms": 1019.549143,
-          "mean_ms": 1023.9159714285714,
-          "p95_ms": 1090.791903,
-          "max_ms": 1090.791903,
-          "stddev_ms": 44.49183926197875
+          "min_ms": 967.662148,
+          "median_ms": 979.294932,
+          "mean_ms": 1001.3957427142857,
+          "p95_ms": 1068.594602,
+          "max_ms": 1068.594602,
+          "stddev_ms": 34.57296589065581
         },
         "sic_render_reference": {
           "samples": 15,
-          "min_ms": 482.944744,
-          "median_ms": 597.739579,
-          "mean_ms": 587.0584112,
-          "p95_ms": 618.644177,
-          "max_ms": 687.516067,
-          "stddev_ms": 46.28299175983773
+          "min_ms": 464.708769,
+          "median_ms": 576.837557,
+          "mean_ms": 570.7672296,
+          "p95_ms": 602.939638,
+          "max_ms": 609.217311,
+          "stddev_ms": 34.691947073437795
         }
       },
       "peak_traced_bytes": {
@@ -976,8 +983,8 @@
         "sic_render_reference": 6299825
       },
       "throughput_megapixels_per_second": {
-        "sic_compile_reference": 0.06400525221670672,
-        "sic_render_reference": 0.11163454734604439
+        "sic_compile_reference": 0.0654446560980622,
+        "sic_render_reference": 0.11482088774775728
       },
       "fidelity": {
         "sic_exact": true,
@@ -991,9 +998,7 @@
         "png": "5ae385a5c0ecd543669e0fc297a82d8f22230296ffaecd966f931ef80cdf571a",
         "webp_lossless": "eb0f2562b9fcc31837b8fe0f059e7c1d8276f8dc3a552f110904a961e67db1e0",
         "sic": "1f850fc82641c51684b9af8454e889626654273234df675de102609d1047ad5e"
-      },
-      "measured_choice_without_webp": "PNG",
-      "measured_choice_with_webp": "WebP"
+      }
     }
   ]
 }

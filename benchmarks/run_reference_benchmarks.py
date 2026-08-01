@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproducible stdlib reference benchmark for SIC's exact horizontal-run compiler."""
+"""Reproducible reference benchmark for SIC's exact multi-candidate compiler."""
 from __future__ import annotations
 import argparse, binascii, ctypes, csv, hashlib, json, math, os, platform, random, statistics, struct, time, tracemalloc, zlib
 from pathlib import Path
@@ -133,13 +133,11 @@ def period(raw):
  return px,py
 def symbol_candidate(raw):
  tw,th=period(raw);instances=(W//tw)*(H//th)
- if not 4<=instances<=4096:return None
+ if instances<4:return None
  tile=b''.join(raw[y*W*4:y*W*4+tw*4] for y in range(th));rects=merged_rectangles(tile,tw,th,None)
  stream=b''.join(fill_rect_bytes(r) for r in rects);symbol=struct.pack('<HHffffI',1,0,0,0,tw,th,len(stream))+stream
- parts=[instruction(1,b'\0\0\0\0')]
- for y in range(0,H,th):
-  for x in range(0,W,tw):parts += [instruction(15),instruction(17,struct.pack('<ff',x,y)),instruction(14,struct.pack('<HH',1,0)),instruction(16)]
- parts.append(instruction(0));return make_file(b''.join(parts),symbol),{'strategy':'periodic-symbol','instruction_count':len(parts),'rects':[]}
+ parts=[instruction(1,b'\0\0\0\0'),instruction(12,struct.pack('<HHffff',1,0,0,0,W,H)),instruction(0)]
+ return make_file(b''.join(parts),symbol),{'strategy':'tiled-pattern','instruction_count':len(parts),'rects':[]}
 def compile_sic(raw):
  candidates=[rectangle_candidate(raw)];g=exact_gradient_candidate(raw);sym=symbol_candidate(raw)
  if g:candidates.append(g)
@@ -152,7 +150,8 @@ def render_sic_binary(sic):
  while offset<len(sic):
   t=sic[offset:offset+4];length,flags,reserved,crc=struct.unpack_from('<IHHI',sic,offset+4);payload=sic[offset+16:offset+16+length];offset+=16+length
   if flags!=1 or reserved or len(payload)!=length or binascii.crc32(payload)&0xffffffff!=crc:raise ValueError('invalid chunk')
-  if t==b'SYMB': sid=struct.unpack_from('<H',payload)[0];symbols[sid]=payload[24:24+struct.unpack_from('<I',payload,20)[0]]
+  if t==b'SYMB':
+   sid=struct.unpack_from('<H',payload)[0]; _,_,bx,by,bw,bh,n=struct.unpack_from('<HHffffI',payload);symbols[sid]=(bx,by,bw,bh,payload[24:24+n])
   elif t==b'CODE':code=payload
  if code is None:raise ValueError('missing CODE')
  out=bytearray(W*H*4);state=[0,0];stack=[]
@@ -177,7 +176,13 @@ def render_sic_binary(sic):
    elif op==16:state=list(stack.pop())
    elif op==17:
     dx,dy=struct.unpack('<ff',p);state[0]+=round(dx);state[1]+=round(dy)
-   elif op==14:execute(symbols[struct.unpack_from('<H',p)[0]],False)
+   elif op==12:
+    sid,_,x,y,w,h=struct.unpack('<HHffff',p);bx,by,tw,th,symbol_stream=symbols[sid];saved=tuple(state)
+    for row in range(math.ceil(h/th)):
+     for column in range(math.ceil(w/tw)):
+      state=[round(saved[0]+x+column*tw-bx),round(saved[1]+y+row*th-by)];execute(symbol_stream,False)
+    state=list(saved)
+   elif op==14:execute(symbols[struct.unpack_from('<H',p)[0]][4],False)
    else:raise ValueError(f'unsupported opcode {op}')
   if allow_end:raise ValueError('missing END')
  execute(code,True);return bytes(out)

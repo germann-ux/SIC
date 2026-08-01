@@ -87,12 +87,17 @@ public sealed class SicRenderer
                 case DrawPatternPayload pattern:
                     if (!context.Symbols.TryGetValue(pattern.SymbolId, out SicSymbol? tile)) throw new InvalidOperationException($"Symbol {pattern.SymbolId} does not exist.");
                     if (tile.BoundsWidth <= 0 || tile.BoundsHeight <= 0) throw new InvalidOperationException("Pattern symbol bounds must be positive.");
+                    int columns = PatternTileCount(pattern.Width, tile.BoundsWidth);
+                    int rows = PatternTileCount(pattern.Height, tile.BoundsHeight);
+                    if ((long)columns * rows > context.MaximumExecutedInstructions - context.ExecutedInstructions)
+                        throw new InvalidOperationException("Pattern expansion exceeds the execution budget.");
                     GraphicsState patternState = context.State;
-                    float endX = pattern.X + pattern.Width, endY = pattern.Y + pattern.Height;
                     context.PatternClips.Push(TransformRectangle(pattern.X, pattern.Y, pattern.Width, pattern.Height, patternState.Transform));
-                    for (float y = pattern.Y; y < endY; y += tile.BoundsHeight)
-                        for (float x = pattern.X; x < endX; x += tile.BoundsWidth)
+                    for (int row = 0; row < rows; row++)
+                        for (int column = 0; column < columns; column++)
                         {
+                            float x = pattern.X + (column * tile.BoundsWidth);
+                            float y = pattern.Y + (row * tile.BoundsHeight);
                             context.State = patternState with { Transform = patternState.Transform * Matrix3x2.CreateTranslation(x - tile.BoundsX, y - tile.BoundsY) };
                             Execute(tile.Instructions, context, symbolDepth + 1);
                         }
@@ -189,6 +194,14 @@ public sealed class SicRenderer
 
     private static byte Lerp(byte a, byte b, float t) => (byte)Math.Clamp((int)MathF.Round(a + ((b - a) * t)), 0, 255);
     private static float Squared(float value) => value * value;
+
+    private static int PatternTileCount(float extent, float tileExtent)
+    {
+        double count = Math.Ceiling((double)extent / tileExtent);
+        if (!double.IsFinite(count) || count < 1 || count > SicConstants.MaximumExecutedInstructions)
+            throw new InvalidOperationException("Pattern tile count is outside the operational limits.");
+        return (int)count;
+    }
 
     private sealed class ExecutionContext(SicImage image, IReadOnlyDictionary<ushort, SicSymbol> symbols, int maximumExecutedInstructions)
     {
