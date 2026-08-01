@@ -18,7 +18,7 @@ out=f'''# SIC v0.1 — Benchmark reproducible del perfil mínimo
 
 Este informe mide el compilador exacto multi-estrategia de referencia: fondo dominante, rectángulos fusionados, gradiente lineal y mosaicos mediante `DRAW_PATTERN`. Se registran estructura de entrada, tamaño, bits por píxel, ratios, ahorro, número de instrucciones, distribuciones temporales, memoria trazada, throughput, fidelidad y hashes SHA-256.
 
-Los tamaños SIC son byte-equivalentes al contenedor v0.1 emitido por las estrategias documentadas, incluidos los chunks `SYMB` y la instrucción `DRAW_PATTERN`. Los tiempos marcados como **reference** corresponden al harness Python y sirven para reproducibilidad/tendencias algorítmicas; **no deben presentarse como rendimiento del runtime .NET**.
+Los tamaños SIC son byte-equivalentes al contenedor v0.1 emitido por las estrategias documentadas, incluidos los chunks de recursos `SYMB`/`PATT` y la instrucción `DRAW_PATTERN`. Los tiempos marcados como **reference** corresponden al harness Python y sirven para reproducibilidad/tendencias algorítmicas; **no deben presentarse como rendimiento del runtime .NET**.
 
 ## 2. Entorno y protocolo
 
@@ -73,7 +73,7 @@ Todos los casos SIC y WebP fueron exactos: 0 píxeles distintos, MAE 0 y error m
 ## 7. Lectura por clase
 
 - **Clase A (solid/UI):** la selección de fondo y fusión vertical reducen sólido de 6,196 a 52 bytes y UI de 17,332 a 292 bytes; ambos vencen a PNG.
-- **Clase B/C:** franjas y checkerboard usan `DRAW_PATTERN`, bajan respectivamente a 164 y 212 bytes y vencen a PNG. Pixel art también elimina las instancias repetidas, aunque el coste de su tile todavía supera PNG/WebP.
+- **Clase B/C:** franjas y checkerboard usan `DRAW_PATTERN` respaldado por `PATT`, bajan respectivamente a 156 y 204 bytes y vencen a PNG. Pixel art también elimina las instancias repetidas, aunque el coste de su tile todavía supera PNG/WebP.
 - **Clase D (gradiente):** la detección exacta de `FILL_LINEAR_GRADIENT` reduce 1,572,916 bytes/65,538 instrucciones a 96 bytes/3 instrucciones y vence a PNG.
 - **Clase F/G:** la fusión 2D reduce parcialmente la ilustración; fotografía y ruido siguen siendo rechazos naturales para SIC.
 - **WebP lossless:** domina este corpus sintético; su mejor resultado es 44 bytes en sólido y el peor 196,688 bytes en ruido.

@@ -169,25 +169,28 @@ public class HardeningAndToolingTests
 
         Assert.Equal("tiled-pattern", compilation.Strategy);
         Assert.Equal(3, compilation.InstructionCount);
-        Assert.Single(compilation.Program!.SymbolTable);
+        Assert.Empty(compilation.Program!.SymbolTable);
+        Assert.Single(compilation.Program.PatternTable);
         Assert.Contains(compilation.Candidates, candidate => candidate.Strategy == "tiled-pattern" && candidate.Exact);
+        Assert.Contains(compilation.Candidates, candidate => candidate.Strategy == "tiled-pattern" && candidate.PatternCount == 1 && candidate.SymbolCount == 0);
         SicProgram loaded = new SicBinaryLoader().Load(compilation.SerializedBytes!);
+        Assert.True((loaded.Header.GlobalFlags & SicConstants.GlobalFlagHasPatterns) != 0);
         Assert.IsType<DrawPatternPayload>(loaded.Instructions[1].Payload);
         Assert.Equal(colors.SelectMany(c => new[] { c.Red, c.Green, c.Blue, c.Alpha }),
-            new SicRenderer().Render(16, 16, loaded.Instructions, loaded.SymbolTable).Pixels.ToArray());
+            new SicRenderer().Render(16, 16, loaded.Instructions, loaded.SymbolTable, loaded.PatternTable).Pixels.ToArray());
     }
 
     [Fact]
     public void Renderer_ClipsPartialPatternTilesToRequestedRegion()
     {
         SicColor red = new(255, 0, 0, 255);
-        SicSymbol tile = new(1, 0, 0, 2, 2,
+        SicPattern tile = new(1, 2, 2,
             [new(SicOpcode.FillRect, new FillRectPayload(0, 0, 2, 2, red))]);
         SicImage image = new SicRenderer().Render(5, 3,
         [
             new(SicOpcode.DrawPattern, new DrawPatternPayload(1, 1, 1, 3, 1)),
             new(SicOpcode.End, EndPayload.Instance)
-        ], new Dictionary<ushort, SicSymbol> { [1] = tile });
+        ], new Dictionary<ushort, SicSymbol>(), new Dictionary<ushort, SicPattern> { [1] = tile });
 
         for (int y = 0; y < 3; y++)
             for (int x = 0; x < 5; x++)
@@ -198,14 +201,43 @@ public class HardeningAndToolingTests
     [Fact]
     public void Renderer_RejectsPathologicalPatternExpansionBeforeIterating()
     {
-        SicSymbol tinyTile = new(1, 0, 0, float.Epsilon, float.Epsilon, []);
+        SicPattern tinyTile = new(1, float.Epsilon, float.Epsilon, []);
         InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => new SicRenderer().Render(1, 1,
         [
             new(SicOpcode.DrawPattern, new DrawPatternPayload(1, 0, 0, 1, 1)),
             new(SicOpcode.End, EndPayload.Instance)
-        ], new Dictionary<ushort, SicSymbol> { [1] = tinyTile }));
+        ], new Dictionary<ushort, SicSymbol>(), new Dictionary<ushort, SicPattern> { [1] = tinyTile }));
 
         Assert.Contains("operational limits", error.Message);
+    }
+
+    [Fact]
+    public void Renderer_ComposesPatternPlacementBeforeActiveScale()
+    {
+        SicColor red = new(255, 0, 0, 255);
+        SicPattern tile = new(1, 1, 1, [new(SicOpcode.FillRect, new FillRectPayload(0, 0, 1, 1, red))]);
+        SicImage image = new SicRenderer().Render(6, 2,
+        [
+            new(SicOpcode.Scale, new ScalePayload(2, 2)),
+            new(SicOpcode.DrawPattern, new DrawPatternPayload(1, 1, 0, 1, 1)),
+            new(SicOpcode.End, EndPayload.Instance)
+        ], new Dictionary<ushort, SicSymbol>(), new Dictionary<ushort, SicPattern> { [1] = tile });
+
+        Assert.Equal((byte)0, image.Pixels[3]);
+        Assert.Equal((byte)255, image.Pixels[(2 * 4) + 3]);
+        Assert.Equal((byte)255, image.Pixels[(3 * 4) + 3]);
+    }
+
+    [Fact]
+    public void Validator_RejectsClearInsidePattern()
+    {
+        SicPattern pattern = new(1, 1, 1, [new(SicOpcode.Clear, new ClearPayload(new(1, 2, 3, 255)))]);
+        SicProgram program = new(
+            new(SicConstants.Magic, 0, 1, 1, 24, 1, 1, SicConstants.GlobalFlagUsesAlpha | SicConstants.GlobalFlagHasPatterns, 0),
+            [new(SicOpcode.DrawPattern, new DrawPatternPayload(1, 0, 0, 1, 1)), new(SicOpcode.End, EndPayload.Instance)],
+            Patterns: new Dictionary<ushort, SicPattern> { [1] = pattern });
+
+        Assert.Contains(new SicProgramValidator().Validate(program).Errors, error => error.Contains("CLEAR is prohibited"));
     }
 
     [Fact]

@@ -20,6 +20,10 @@ public sealed class SicBinarySerializer
         {
             WriteChunk(output, "SYMB", WriteSymbol(symbol, program), critical: true, includeCrc);
         }
+        foreach (SicPattern pattern in program.PatternTable.Values.OrderBy(pattern => pattern.Id))
+        {
+            WriteChunk(output, "PATT", WritePattern(pattern, program), critical: true, includeCrc);
+        }
         WriteChunk(output, "CODE", WriteInstructionStream(program.Instructions, program, allowEnd: true), critical: true, includeCrc);
         return output.ToArray();
     }
@@ -65,6 +69,17 @@ public sealed class SicBinarySerializer
         WriteSingle(bytes, 12, symbol.BoundsWidth); WriteSingle(bytes, 16, symbol.BoundsHeight);
         BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(20, 4), (uint)stream.Length);
         stream.CopyTo(bytes, 24);
+        return bytes;
+    }
+
+    private static byte[] WritePattern(SicPattern pattern, SicProgram program)
+    {
+        byte[] stream = WriteInstructionStream(pattern.Instructions, program, allowEnd: false);
+        byte[] bytes = new byte[16 + stream.Length];
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes, pattern.Id);
+        WriteSingle(bytes, 4, pattern.TileWidth); WriteSingle(bytes, 8, pattern.TileHeight);
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(12, 4), (uint)stream.Length);
+        stream.CopyTo(bytes, 16);
         return bytes;
     }
 
@@ -124,7 +139,7 @@ public sealed class SicBinarySerializer
     private static byte[] DrawPattern(DrawPatternPayload value)
     {
         byte[] bytes = new byte[20];
-        BinaryPrimitives.WriteUInt16LittleEndian(bytes, value.SymbolId);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes, value.PatternId);
         WriteSingle(bytes, 4, value.X); WriteSingle(bytes, 8, value.Y);
         WriteSingle(bytes, 12, value.Width); WriteSingle(bytes, 16, value.Height);
         return bytes;

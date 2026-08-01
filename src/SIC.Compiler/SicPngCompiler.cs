@@ -41,9 +41,9 @@ public sealed class SicPngCompiler
         SicProgram emittedProgram = new SicBinaryLoader().Load(bytes);
         SicImage rendered = new SicRenderer().Render(
             emittedProgram.Header.CanvasWidth, emittedProgram.Header.CanvasHeight,
-            emittedProgram.Instructions, emittedProgram.SymbolTable);
+            emittedProgram.Instructions, emittedProgram.SymbolTable, emittedProgram.PatternTable);
         bool exact = source.Pixels.SequenceEqual(rendered.Pixels);
-        reports.Add(new(strategy, bytes.Length, program.Instructions.Count, program.SymbolTable.Count, exact));
+        reports.Add(new(strategy, bytes.Length, program.Instructions.Count, program.SymbolTable.Count, exact, program.PatternTable.Count));
         if (exact) exactCandidates.Add(new(strategy, emittedProgram, bytes));
     }
 
@@ -156,8 +156,8 @@ public sealed class SicPngCompiler
             image.Pixels.Slice(y * (int)image.Width * 4, tileWidth * 4).CopyTo(tile.AsSpan(y * tileWidth * 4));
         List<SicInstruction> symbolInstructions = BuildMergedRectangles(tile, tileWidth, tileHeight, skippedColor: null)
             .Select(payload => new SicInstruction(SicOpcode.FillRect, payload)).ToList();
-        if ((long)instances * Math.Max(1, symbolInstructions.Count) + 3 > SicConstants.MaximumExecutedInstructions) return null;
-        SicSymbol symbol = new(1, 0, 0, tileWidth, tileHeight, symbolInstructions);
+        if ((long)instances * (symbolInstructions.Count + 1L) + 3 > SicConstants.MaximumExecutedInstructions) return null;
+        SicPattern pattern = new(1, tileWidth, tileHeight, symbolInstructions);
         List<SicInstruction> main =
         [
             new(SicOpcode.Clear, new ClearPayload(Transparent)),
@@ -166,7 +166,7 @@ public sealed class SicPngCompiler
         ];
         EnsureInstructionLimit(main.Count);
         return new(Header(image.Width, image.Height, true), main,
-            Symbols: new Dictionary<ushort, SicSymbol> { [1] = symbol });
+            Patterns: new Dictionary<ushort, SicPattern> { [1] = pattern });
     }
 
     private static (int Width, int Height) FindPeriod(SicImage image)
@@ -197,9 +197,9 @@ public sealed class SicPngCompiler
         return true;
     }
 
-    private static SicHeader Header(uint width, uint height, bool hasSymbols) => new(
+    private static SicHeader Header(uint width, uint height, bool hasPatterns) => new(
         SicConstants.Magic, 0, 1, 1, 24, width, height,
-        SicConstants.GlobalFlagUsesAlpha | (hasSymbols ? SicConstants.GlobalFlagHasSymbols : 0), 0);
+        SicConstants.GlobalFlagUsesAlpha | (hasPatterns ? SicConstants.GlobalFlagHasPatterns : 0), 0);
 
     private static void EnsureInstructionLimit(int count)
     {

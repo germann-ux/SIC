@@ -16,21 +16,26 @@ public sealed class SicRenderer
     }
 
     public SicImage Render(uint width, uint height, IReadOnlyList<SicInstruction> instructions) =>
-        Render(width, height, instructions, new Dictionary<ushort, SicSymbol>());
+        Render(width, height, instructions, new Dictionary<ushort, SicSymbol>(), new Dictionary<ushort, SicPattern>());
 
     public SicImage Render(uint width, uint height, IReadOnlyList<SicInstruction> instructions, IReadOnlyDictionary<ushort, SicSymbol> symbols)
+        => Render(width, height, instructions, symbols, new Dictionary<ushort, SicPattern>());
+
+    public SicImage Render(uint width, uint height, IReadOnlyList<SicInstruction> instructions,
+        IReadOnlyDictionary<ushort, SicSymbol> symbols, IReadOnlyDictionary<ushort, SicPattern> patterns)
     {
         ArgumentNullException.ThrowIfNull(instructions);
         ArgumentNullException.ThrowIfNull(symbols);
+        ArgumentNullException.ThrowIfNull(patterns);
         SicImage image = new(width, height);
-        ExecutionContext context = new(image, symbols, _maximumExecutedInstructions);
-        Execute(instructions, context, 0);
+        ExecutionContext context = new(image, symbols, patterns, _maximumExecutedInstructions);
+        Execute(instructions, context, 0, isPatternStream: false);
         return image;
     }
 
-    private static void Execute(IReadOnlyList<SicInstruction> instructions, ExecutionContext context, int symbolDepth)
+    private static void Execute(IReadOnlyList<SicInstruction> instructions, ExecutionContext context, int resourceDepth, bool isPatternStream)
     {
-        if (symbolDepth > SicConstants.MaximumSymbolDepth) throw new InvalidOperationException("Maximum symbol invocation depth exceeded.");
+        if (resourceDepth > SicConstants.MaximumSymbolDepth) throw new InvalidOperationException("Maximum resource invocation depth exceeded.");
 
         foreach (SicInstruction instruction in instructions)
         {
@@ -41,6 +46,7 @@ public sealed class SicRenderer
                 case EndPayload:
                     return;
                 case ClearPayload clear:
+                    if (isPatternStream) throw new InvalidOperationException("CLEAR is prohibited inside pattern streams.");
                     context.Image.Clear(clear.Color);
                     break;
                 case FillRectPayload rect:
@@ -82,13 +88,13 @@ public sealed class SicRenderer
                     break;
                 case DrawSymbolPayload draw:
                     if (!context.Symbols.TryGetValue(draw.SymbolId, out SicSymbol? symbol)) throw new InvalidOperationException($"Symbol {draw.SymbolId} does not exist.");
-                    Execute(symbol.Instructions, context, symbolDepth + 1);
+                    Execute(symbol.Instructions, context, resourceDepth + 1, isPatternStream);
                     break;
                 case DrawPatternPayload pattern:
-                    if (!context.Symbols.TryGetValue(pattern.SymbolId, out SicSymbol? tile)) throw new InvalidOperationException($"Symbol {pattern.SymbolId} does not exist.");
-                    if (tile.BoundsWidth <= 0 || tile.BoundsHeight <= 0) throw new InvalidOperationException("Pattern symbol bounds must be positive.");
-                    int columns = PatternTileCount(pattern.Width, tile.BoundsWidth);
-                    int rows = PatternTileCount(pattern.Height, tile.BoundsHeight);
+                    if (!context.Patterns.TryGetValue(pattern.PatternId, out SicPattern? tile)) throw new InvalidOperationException($"Pattern {pattern.PatternId} does not exist.");
+                    if (tile.TileWidth <= 0 || tile.TileHeight <= 0) throw new InvalidOperationException("Pattern tile dimensions must be positive.");
+                    int columns = PatternTileCount(pattern.Width, tile.TileWidth);
+                    int rows = PatternTileCount(pattern.Height, tile.TileHeight);
                     if ((long)columns * rows > context.MaximumExecutedInstructions - context.ExecutedInstructions)
                         throw new InvalidOperationException("Pattern expansion exceeds the execution budget.");
                     GraphicsState patternState = context.State;
@@ -96,10 +102,12 @@ public sealed class SicRenderer
                     for (int row = 0; row < rows; row++)
                         for (int column = 0; column < columns; column++)
                         {
-                            float x = pattern.X + (column * tile.BoundsWidth);
-                            float y = pattern.Y + (row * tile.BoundsHeight);
-                            context.State = patternState with { Transform = patternState.Transform * Matrix3x2.CreateTranslation(x - tile.BoundsX, y - tile.BoundsY) };
-                            Execute(tile.Instructions, context, symbolDepth + 1);
+                            if (++context.ExecutedInstructions > context.MaximumExecutedInstructions)
+                                throw new InvalidOperationException("Pattern expansion exceeds the execution budget.");
+                            float x = pattern.X + (column * tile.TileWidth);
+                            float y = pattern.Y + (row * tile.TileHeight);
+                            context.State = patternState with { Transform = Matrix3x2.CreateTranslation(x, y) * patternState.Transform };
+                            Execute(tile.Instructions, context, resourceDepth + 1, isPatternStream: true);
                         }
                     context.PatternClips.Pop();
                     context.State = patternState;
@@ -203,10 +211,12 @@ public sealed class SicRenderer
         return (int)count;
     }
 
-    private sealed class ExecutionContext(SicImage image, IReadOnlyDictionary<ushort, SicSymbol> symbols, int maximumExecutedInstructions)
+    private sealed class ExecutionContext(SicImage image, IReadOnlyDictionary<ushort, SicSymbol> symbols,
+        IReadOnlyDictionary<ushort, SicPattern> patterns, int maximumExecutedInstructions)
     {
         public SicImage Image { get; } = image;
         public IReadOnlyDictionary<ushort, SicSymbol> Symbols { get; } = symbols;
+        public IReadOnlyDictionary<ushort, SicPattern> Patterns { get; } = patterns;
         public Stack<GraphicsState> Stack { get; } = new();
         public Stack<IReadOnlyList<SicPoint>> PatternClips { get; } = new();
         public GraphicsState State { get; set; } = new(Matrix3x2.Identity, null);

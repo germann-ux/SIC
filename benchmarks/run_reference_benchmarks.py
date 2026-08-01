@@ -107,10 +107,10 @@ def merged_rectangles(raw,width,height,skip):
 def instruction(op,p=b''):return struct.pack('<BBH',op,0,len(p))+p
 def fill_rect_bytes(r):
  x,y,w,h,c=r;return instruction(2,struct.pack('<ffff',x,y,w,h)+c)
-def make_file(code,symbol=None):
- flags=1|(4 if symbol else 0);header=b'SIC0'+bytes((0,1,1,24))+struct.pack('<IIII',W,H,flags,0)
+def make_file(code,pattern=None):
+ flags=1|(8 if pattern else 0);header=b'SIC0'+bytes((0,1,1,24))+struct.pack('<IIII',W,H,flags,0)
  def schunk(t,p):return t+struct.pack('<IHHI',len(p),1,0,binascii.crc32(p)&0xffffffff)+p
- return header+(schunk(b'SYMB',symbol) if symbol else b'')+schunk(b'CODE',code)
+ return header+(schunk(b'PATT',pattern) if pattern else b'')+schunk(b'CODE',code)
 def rectangle_candidate(raw):
  colors=[raw[i:i+4] for i in range(0,len(raw),4)];freq={}
  for c in colors:freq[c]=freq.get(c,0)+1
@@ -135,9 +135,9 @@ def symbol_candidate(raw):
  tw,th=period(raw);instances=(W//tw)*(H//th)
  if instances<4:return None
  tile=b''.join(raw[y*W*4:y*W*4+tw*4] for y in range(th));rects=merged_rectangles(tile,tw,th,None)
- stream=b''.join(fill_rect_bytes(r) for r in rects);symbol=struct.pack('<HHffffI',1,0,0,0,tw,th,len(stream))+stream
+ stream=b''.join(fill_rect_bytes(r) for r in rects);pattern=struct.pack('<HHffI',1,0,tw,th,len(stream))+stream
  parts=[instruction(1,b'\0\0\0\0'),instruction(12,struct.pack('<HHffff',1,0,0,0,W,H)),instruction(0)]
- return make_file(b''.join(parts),symbol),{'strategy':'tiled-pattern','instruction_count':len(parts),'rects':[]}
+ return make_file(b''.join(parts),pattern),{'strategy':'tiled-pattern','instruction_count':len(parts),'rects':[]}
 def compile_sic(raw):
  candidates=[rectangle_candidate(raw)];g=exact_gradient_candidate(raw);sym=symbol_candidate(raw)
  if g:candidates.append(g)
@@ -146,12 +146,12 @@ def compile_sic(raw):
  return sic,meta
 def render_sic_binary(sic):
  if len(sic)<40 or sic[:4]!=b'SIC0':raise ValueError('invalid SIC header')
- offset=24;symbols={};code=None
+ offset=24;patterns={};code=None
  while offset<len(sic):
   t=sic[offset:offset+4];length,flags,reserved,crc=struct.unpack_from('<IHHI',sic,offset+4);payload=sic[offset+16:offset+16+length];offset+=16+length
   if flags!=1 or reserved or len(payload)!=length or binascii.crc32(payload)&0xffffffff!=crc:raise ValueError('invalid chunk')
-  if t==b'SYMB':
-   sid=struct.unpack_from('<H',payload)[0]; _,_,bx,by,bw,bh,n=struct.unpack_from('<HHffffI',payload);symbols[sid]=(bx,by,bw,bh,payload[24:24+n])
+  if t==b'PATT':
+   pid,_,tw,th,n=struct.unpack_from('<HHffI',payload);patterns[pid]=(tw,th,payload[16:16+n])
   elif t==b'CODE':code=payload
  if code is None:raise ValueError('missing CODE')
  out=bytearray(W*H*4);state=[0,0];stack=[]
@@ -177,12 +177,11 @@ def render_sic_binary(sic):
    elif op==17:
     dx,dy=struct.unpack('<ff',p);state[0]+=round(dx);state[1]+=round(dy)
    elif op==12:
-    sid,_,x,y,w,h=struct.unpack('<HHffff',p);bx,by,tw,th,symbol_stream=symbols[sid];saved=tuple(state)
+    pid,_,x,y,w,h=struct.unpack('<HHffff',p);tw,th,pattern_stream=patterns[pid];saved=tuple(state)
     for row in range(math.ceil(h/th)):
      for column in range(math.ceil(w/tw)):
-      state=[round(saved[0]+x+column*tw-bx),round(saved[1]+y+row*th-by)];execute(symbol_stream,False)
+      state=[round(saved[0]+x+column*tw),round(saved[1]+y+row*th)];execute(pattern_stream,False)
     state=list(saved)
-   elif op==14:execute(symbols[struct.unpack_from('<H',p)[0]][4],False)
    else:raise ValueError(f'unsupported opcode {op}')
   if allow_end:raise ValueError('missing END')
  execute(code,True);return bytes(out)
