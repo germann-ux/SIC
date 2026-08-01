@@ -7,6 +7,7 @@
     "processor": "x86_64",
     "logical_cpus": 3,
     "libwebp": "libwebp.so",
+    "libwebp_version": "1.3.2",
     "dimensions": [
       256,
       256
@@ -16,8 +17,7 @@
     "sic": "reference implementation matching exact horizontal-run compiler, v0.1 serializer, parser and renderer",
     "warmups": 2,
     "compile_repetitions": 7,
-    "render_repetitions": 15,
-    "libwebp_version": "1.3.2"
+    "render_repetitions": 15
   },
   "results": [
     {
@@ -36,70 +36,83 @@
         "raw_rgba": 262144,
         "png": 665,
         "webp_lossless": 44,
-        "sic": 6196
+        "sic": 52
       },
       "bits_per_pixel": {
         "png": 0.0811767578125,
         "webp_lossless": 0.00537109375,
-        "sic": 0.75634765625
+        "sic": 0.00634765625
       },
       "ratios": {
-        "sic_to_png": 9.317293233082706,
-        "sic_to_webp": 140.8181818181818,
+        "sic_to_png": 0.07819548872180451,
+        "sic_to_webp": 1.1818181818181819,
         "png_to_webp": 15.113636363636363
       },
       "savings_percent": {
-        "sic_vs_png": -831.7293233082706,
-        "sic_vs_webp": -13981.818181818182
+        "sic_vs_png": 92.18045112781955,
+        "sic_vs_webp": -18.181818181818187
       },
-      "instruction_count": 258,
+      "instruction_count": 2,
+      "strategy": "merged-rectangles",
+      "candidates": [
+        {
+          "strategy": "merged-rectangles",
+          "bytes": 52,
+          "instruction_count": 2
+        },
+        {
+          "strategy": "linear-gradient",
+          "bytes": 96,
+          "instruction_count": 3
+        }
+      ],
       "timings": {
         "png_encode": {
           "samples": 7,
-          "min_ms": 636.518284,
-          "median_ms": 1129.104627,
-          "mean_ms": 1042.1109648571428,
-          "p95_ms": 1271.93674,
-          "max_ms": 1271.93674,
-          "stddev_ms": 195.5982037997095
+          "min_ms": 634.745073,
+          "median_ms": 1169.09899,
+          "mean_ms": 1063.0054227142857,
+          "p95_ms": 1264.839367,
+          "max_ms": 1264.839367,
+          "stddev_ms": 210.77913116518943
         },
         "webp_lossless_encode": {
           "samples": 7,
-          "min_ms": 0.864922,
-          "median_ms": 0.898956,
-          "mean_ms": 0.899982,
-          "p95_ms": 0.952032,
-          "max_ms": 0.952032,
-          "stddev_ms": 0.030871210134085402
+          "min_ms": 0.858671,
+          "median_ms": 0.900834,
+          "mean_ms": 0.9021314285714286,
+          "p95_ms": 0.97494,
+          "max_ms": 0.97494,
+          "stddev_ms": 0.038706709063553994
         },
         "sic_compile_reference": {
           "samples": 7,
-          "min_ms": 87.746533,
-          "median_ms": 89.695125,
-          "mean_ms": 89.44218971428572,
-          "p95_ms": 90.382752,
-          "max_ms": 90.382752,
-          "stddev_ms": 0.8631443399194956
+          "min_ms": 331.534675,
+          "median_ms": 334.654621,
+          "mean_ms": 345.5143872857143,
+          "p95_ms": 377.279841,
+          "max_ms": 377.279841,
+          "stddev_ms": 16.210720522142093
         },
         "sic_render_reference": {
           "samples": 15,
-          "min_ms": 2.853636,
-          "median_ms": 2.909218,
-          "mean_ms": 2.9441337333333335,
-          "p95_ms": 3.026412,
-          "max_ms": 3.352153,
-          "stddev_ms": 0.11573778045361371
+          "min_ms": 0.092453,
+          "median_ms": 0.098197,
+          "mean_ms": 0.1059572,
+          "p95_ms": 0.130955,
+          "max_ms": 0.174776,
+          "stddev_ms": 0.02109424524746026
         }
       },
       "peak_traced_bytes": {
         "png_encode": 564340,
         "webp_encode_wrapper": 263533,
-        "sic_compile_reference": 67478,
-        "sic_render_reference": 1055142
+        "sic_compile_reference": 2988518,
+        "sic_render_reference": 4726873
       },
       "throughput_megapixels_per_second": {
-        "sic_compile_reference": 0.7327190916205015,
-        "sic_render_reference": 22.259858395019464
+        "sic_compile_reference": 0.1896766166955782,
+        "sic_render_reference": 618.513890514283
       },
       "fidelity": {
         "sic_exact": true,
@@ -112,8 +125,10 @@
         "rgba": "f7d06df2b90f1e940f45663ff9f82f28f9399c2f80416a57bb5926e61a6efc92",
         "png": "0f7835cc6362d62929cfc2a28d71b2631c9acabd63e9cbaf4a4ec2d2a5b70777",
         "webp_lossless": "91b77e7d3d83bf0f7aee32d7d3ab10afee683ba8f694ea36133606e32add310a",
-        "sic": "722ae03ab52e3518eab57fa2810e1bc74c95aa997e75a3b3227553c23e28eb51"
-      }
+        "sic": "0293331774c0a5a8075119f3649288bd6c63991262273ebafc83269e1c83740c"
+      },
+      "measured_choice_without_webp": "SIC",
+      "measured_choice_with_webp": "WebP"
     },
     {
       "case": "a_ui_card",
@@ -131,70 +146,78 @@
         "raw_rgba": 262144,
         "png": 764,
         "webp_lossless": 116,
-        "sic": 17332
+        "sic": 292
       },
       "bits_per_pixel": {
         "png": 0.09326171875,
         "webp_lossless": 0.01416015625,
-        "sic": 2.11572265625
+        "sic": 0.03564453125
       },
       "ratios": {
-        "sic_to_png": 22.68586387434555,
-        "sic_to_webp": 149.41379310344828,
+        "sic_to_png": 0.38219895287958117,
+        "sic_to_webp": 2.5172413793103448,
         "png_to_webp": 6.586206896551724
       },
       "savings_percent": {
-        "sic_vs_png": -2168.586387434555,
-        "sic_vs_webp": -14841.379310344828
+        "sic_vs_png": 61.78010471204188,
+        "sic_vs_webp": -151.72413793103448
       },
-      "instruction_count": 722,
+      "instruction_count": 12,
+      "strategy": "merged-rectangles",
+      "candidates": [
+        {
+          "strategy": "merged-rectangles",
+          "bytes": 292,
+          "instruction_count": 12
+        }
+      ],
       "timings": {
         "png_encode": {
           "samples": 7,
-          "min_ms": 639.570812,
-          "median_ms": 883.79254,
-          "mean_ms": 880.3186028571429,
-          "p95_ms": 1148.139137,
-          "max_ms": 1148.139137,
-          "stddev_ms": 167.39721438835565
+          "min_ms": 607.284143,
+          "median_ms": 846.182354,
+          "mean_ms": 847.5311352857143,
+          "p95_ms": 1115.868459,
+          "max_ms": 1115.868459,
+          "stddev_ms": 175.61582955575233
         },
         "webp_lossless_encode": {
           "samples": 7,
-          "min_ms": 1.884502,
-          "median_ms": 1.94832,
-          "mean_ms": 1.939755,
-          "p95_ms": 2.028536,
-          "max_ms": 2.028536,
-          "stddev_ms": 0.04750704662017445
+          "min_ms": 1.939579,
+          "median_ms": 1.952339,
+          "mean_ms": 1.955562,
+          "p95_ms": 1.996715,
+          "max_ms": 1.996715,
+          "stddev_ms": 0.01817887124422983
         },
         "sic_compile_reference": {
           "samples": 7,
-          "min_ms": 90.400941,
-          "median_ms": 91.949463,
-          "mean_ms": 91.93568957142857,
-          "p95_ms": 93.291254,
-          "max_ms": 93.291254,
-          "stddev_ms": 0.9340423832466578
+          "min_ms": 624.026809,
+          "median_ms": 647.96588,
+          "mean_ms": 668.3706637142857,
+          "p95_ms": 742.207483,
+          "max_ms": 742.207483,
+          "stddev_ms": 39.910341196811295
         },
         "sic_render_reference": {
           "samples": 15,
-          "min_ms": 7.788542,
-          "median_ms": 10.821449,
-          "mean_ms": 10.321847,
-          "p95_ms": 10.979915,
-          "max_ms": 11.03286,
-          "stddev_ms": 0.9711778061985011
+          "min_ms": 0.912991,
+          "median_ms": 0.946615,
+          "mean_ms": 0.9504128666666667,
+          "p95_ms": 0.985427,
+          "max_ms": 1.00158,
+          "stddev_ms": 0.02869133496572713
         }
       },
       "peak_traced_bytes": {
-        "png_encode": 564471,
+        "png_encode": 564439,
         "webp_encode_wrapper": 263437,
-        "sic_compile_reference": 187293,
-        "sic_render_reference": 1066622
+        "sic_compile_reference": 2991541,
+        "sic_render_reference": 4727889
       },
       "throughput_megapixels_per_second": {
-        "sic_compile_reference": 0.7128461243452404,
-        "sic_render_reference": 6.34925125319141
+        "sic_compile_reference": 0.09805337600516717,
+        "sic_render_reference": 68.95529542844993
       },
       "fidelity": {
         "sic_exact": true,
@@ -207,8 +230,10 @@
         "rgba": "f83cc92eb9791c026b6f440afb5545df9adf50abd2cf45f6505771170c51e0e0",
         "png": "478922f7e916f48c4f4a3f43fc9e2abfece9d3ea909154a5e0fe96ce3cecc4bd",
         "webp_lossless": "c48547ae4631600d6975fac25cb60bc4b1cf0693860d3e1c201c3b2b41815774",
-        "sic": "f8f933a3d24578b61983797dd3fcf8d1eeda3b1e538335e79e75b3497ccb91a7"
-      }
+        "sic": "069daa7c816d8edb8fc9006cf84ad69a4fb92015fe6b34ee4b696154619c3ab6"
+      },
+      "measured_choice_without_webp": "SIC",
+      "measured_choice_with_webp": "WebP"
     },
     {
       "case": "b_vertical_stripes",
@@ -226,70 +251,83 @@
         "raw_rgba": 262144,
         "png": 689,
         "webp_lossless": 52,
-        "sic": 98356
+        "sic": 244
       },
       "bits_per_pixel": {
         "png": 0.0841064453125,
         "webp_lossless": 0.00634765625,
-        "sic": 12.00634765625
+        "sic": 0.02978515625
       },
       "ratios": {
-        "sic_to_png": 142.75181422351233,
-        "sic_to_webp": 1891.4615384615386,
+        "sic_to_png": 0.35413642960812775,
+        "sic_to_webp": 4.6923076923076925,
         "png_to_webp": 13.25
       },
       "savings_percent": {
-        "sic_vs_png": -14175.181422351232,
-        "sic_vs_webp": -189046.15384615384
+        "sic_vs_png": 64.58635703918722,
+        "sic_vs_webp": -369.2307692307692
       },
-      "instruction_count": 4098,
+      "instruction_count": 10,
+      "strategy": "merged-rectangles",
+      "candidates": [
+        {
+          "strategy": "merged-rectangles",
+          "bytes": 244,
+          "instruction_count": 10
+        },
+        {
+          "strategy": "periodic-symbol",
+          "bytes": 57484,
+          "instruction_count": 8194
+        }
+      ],
       "timings": {
         "png_encode": {
           "samples": 7,
-          "min_ms": 613.962204,
-          "median_ms": 870.287374,
-          "mean_ms": 970.6597685714286,
-          "p95_ms": 1406.405231,
-          "max_ms": 1406.405231,
-          "stddev_ms": 300.0419048158903
+          "min_ms": 634.406183,
+          "median_ms": 944.076108,
+          "mean_ms": 1022.1176621428572,
+          "p95_ms": 1434.512626,
+          "max_ms": 1434.512626,
+          "stddev_ms": 262.9808764847226
         },
         "webp_lossless_encode": {
           "samples": 7,
-          "min_ms": 14.407336,
-          "median_ms": 14.456533,
-          "mean_ms": 14.456413714285715,
-          "p95_ms": 14.491074,
-          "max_ms": 14.491074,
-          "stddev_ms": 0.024119319533840375
+          "min_ms": 14.415381,
+          "median_ms": 14.497894,
+          "mean_ms": 14.504965714285714,
+          "p95_ms": 14.615838,
+          "max_ms": 14.615838,
+          "stddev_ms": 0.06918472833078171
         },
         "sic_compile_reference": {
           "samples": 7,
-          "min_ms": 116.965576,
-          "median_ms": 122.485039,
-          "mean_ms": 128.79296042857143,
-          "p95_ms": 143.687041,
-          "max_ms": 143.687041,
-          "stddev_ms": 11.200154405488254
+          "min_ms": 352.471181,
+          "median_ms": 361.778317,
+          "mean_ms": 361.22288214285715,
+          "p95_ms": 368.167799,
+          "max_ms": 368.167799,
+          "stddev_ms": 5.451989351953448
         },
         "sic_render_reference": {
           "samples": 15,
-          "min_ms": 45.170501,
-          "median_ms": 64.092933,
-          "mean_ms": 62.447007666666664,
-          "p95_ms": 67.048255,
-          "max_ms": 74.184498,
-          "stddev_ms": 6.967463370589804
+          "min_ms": 5.045649,
+          "median_ms": 5.14688,
+          "mean_ms": 5.1686398,
+          "p95_ms": 5.256502,
+          "max_ms": 5.350231,
+          "stddev_ms": 0.07576797425931353
         }
       },
       "peak_traced_bytes": {
         "png_encode": 564460,
         "webp_encode_wrapper": 263197,
-        "sic_compile_reference": 1455690,
-        "sic_render_reference": 1147646
+        "sic_compile_reference": 2992845,
+        "sic_render_reference": 4727097
       },
       "throughput_megapixels_per_second": {
-        "sic_compile_reference": 0.5088476868760716,
-        "sic_render_reference": 1.0494658182794272
+        "sic_compile_reference": 0.18142815209054694,
+        "sic_render_reference": 12.67954481950938
       },
       "fidelity": {
         "sic_exact": true,
@@ -302,8 +340,10 @@
         "rgba": "769d02be5e0787913accd2913cc7438f456cba9f70f0b2db288a2c71088f966b",
         "png": "6bd8bd8db4046df96f5f2f33f396476d675c2b1bb039731fba18cff01af9ab41",
         "webp_lossless": "e49c46c3a8cc2e244cccede34fa217a7a08622e63f7eaf24d4d619f637c39999",
-        "sic": "69823f8947213229dbcecd645745dc44c2dc717615198bb6c7f7b0e7364cbefc"
-      }
+        "sic": "b0c42a26c68131b981ecb23b8078ffc46efadb92970532366fbd06b6c168df55"
+      },
+      "measured_choice_without_webp": "SIC",
+      "measured_choice_with_webp": "WebP"
     },
     {
       "case": "c_checkerboard_8px",
@@ -321,70 +361,83 @@
         "raw_rgba": 262144,
         "png": 875,
         "webp_lossless": 66,
-        "sic": 196660
+        "sic": 7356
       },
       "bits_per_pixel": {
         "png": 0.1068115234375,
         "webp_lossless": 0.008056640625,
-        "sic": 24.00634765625
+        "sic": 0.89794921875
       },
       "ratios": {
-        "sic_to_png": 224.75428571428571,
-        "sic_to_webp": 2979.6969696969695,
+        "sic_to_png": 8.406857142857143,
+        "sic_to_webp": 111.45454545454545,
         "png_to_webp": 13.257575757575758
       },
       "savings_percent": {
-        "sic_vs_png": -22375.428571428572,
-        "sic_vs_webp": -297869.69696969696
+        "sic_vs_png": -740.6857142857143,
+        "sic_vs_webp": -11045.454545454546
       },
-      "instruction_count": 8194,
+      "instruction_count": 1026,
+      "strategy": "periodic-symbol",
+      "candidates": [
+        {
+          "strategy": "merged-rectangles",
+          "bytes": 12340,
+          "instruction_count": 514
+        },
+        {
+          "strategy": "periodic-symbol",
+          "bytes": 7356,
+          "instruction_count": 1026
+        }
+      ],
       "timings": {
         "png_encode": {
           "samples": 7,
-          "min_ms": 622.179266,
-          "median_ms": 808.038952,
-          "mean_ms": 831.2405258571429,
-          "p95_ms": 1003.166437,
-          "max_ms": 1003.166437,
-          "stddev_ms": 125.3798723765975
+          "min_ms": 625.551129,
+          "median_ms": 789.623084,
+          "mean_ms": 797.7626594285714,
+          "p95_ms": 915.31507,
+          "max_ms": 915.31507,
+          "stddev_ms": 92.56874506867473
         },
         "webp_lossless_encode": {
           "samples": 7,
-          "min_ms": 5.258711,
-          "median_ms": 5.297871,
-          "mean_ms": 5.314071285714285,
-          "p95_ms": 5.384265,
-          "max_ms": 5.384265,
-          "stddev_ms": 0.04687607015681831
+          "min_ms": 5.258589,
+          "median_ms": 5.340024,
+          "mean_ms": 5.347666142857142,
+          "p95_ms": 5.519913,
+          "max_ms": 5.519913,
+          "stddev_ms": 0.08212676044197705
         },
         "sic_compile_reference": {
           "samples": 7,
-          "min_ms": 142.798237,
-          "median_ms": 155.290228,
-          "mean_ms": 153.52397814285715,
-          "p95_ms": 162.734847,
-          "max_ms": 162.734847,
-          "stddev_ms": 6.4471419026445345
+          "min_ms": 363.366105,
+          "median_ms": 384.999372,
+          "mean_ms": 395.444651,
+          "p95_ms": 442.507555,
+          "max_ms": 442.507555,
+          "stddev_ms": 28.392844909224216
         },
         "sic_render_reference": {
           "samples": 15,
-          "min_ms": 90.336808,
-          "median_ms": 122.840011,
-          "mean_ms": 119.16827926666666,
-          "p95_ms": 129.200293,
-          "max_ms": 140.291345,
-          "stddev_ms": 12.149937759485404
+          "min_ms": 29.553723,
+          "median_ms": 30.897,
+          "mean_ms": 31.570649333333332,
+          "p95_ms": 33.445952,
+          "max_ms": 38.811679,
+          "stddev_ms": 2.105661774978329
         }
       },
       "peak_traced_bytes": {
-        "png_encode": 564678,
+        "png_encode": 564646,
         "webp_encode_wrapper": 263171,
-        "sic_compile_reference": 2915864,
-        "sic_render_reference": 1245918
+        "sic_compile_reference": 3107327,
+        "sic_render_reference": 4740032
       },
       "throughput_megapixels_per_second": {
-        "sic_compile_reference": 0.42687794305992666,
-        "sic_render_reference": 0.5499450055274189
+        "sic_compile_reference": 0.1657273649656725,
+        "sic_render_reference": 2.075852140640165
       },
       "fidelity": {
         "sic_exact": true,
@@ -397,8 +450,10 @@
         "rgba": "98a83c429f3c3611e96088bda58e5427942aec4e693a5e7d382b1e2cbb7728d0",
         "png": "5ec0b53c1ba2960f668869000b5d5e49a71f0bc2e8bf317ad6e505c9dfcb41d5",
         "webp_lossless": "4d12d792b431d71070fdd8d5681ea20578a7ab39270e94822d7d9932b4244b95",
-        "sic": "5ef10fa08b90589c60e6aabb10ae073816ea5e8819f01b0428244af61aada3ad"
-      }
+        "sic": "90e74d23790e05674bd2185a6ddf5935ccda5b79043707cd9acf1a75591b97a1"
+      },
+      "measured_choice_without_webp": "PNG",
+      "measured_choice_with_webp": "WebP"
     },
     {
       "case": "c_pixel_art_tiles",
@@ -416,70 +471,83 @@
         "raw_rgba": 262144,
         "png": 1219,
         "webp_lossless": 200,
-        "sic": 73780
+        "sic": 2724
       },
       "bits_per_pixel": {
         "png": 0.1488037109375,
         "webp_lossless": 0.0244140625,
-        "sic": 9.00634765625
+        "sic": 0.33251953125
       },
       "ratios": {
-        "sic_to_png": 60.525020508613615,
-        "sic_to_webp": 368.9,
+        "sic_to_png": 2.23461853978671,
+        "sic_to_webp": 13.62,
         "png_to_webp": 6.095
       },
       "savings_percent": {
-        "sic_vs_png": -5952.502050861362,
-        "sic_vs_webp": -36790.0
+        "sic_vs_png": -123.46185397867102,
+        "sic_vs_webp": -1262.0
       },
-      "instruction_count": 3074,
+      "instruction_count": 18,
+      "strategy": "periodic-symbol",
+      "candidates": [
+        {
+          "strategy": "merged-rectangles",
+          "bytes": 7732,
+          "instruction_count": 322
+        },
+        {
+          "strategy": "periodic-symbol",
+          "bytes": 2724,
+          "instruction_count": 18
+        }
+      ],
       "timings": {
         "png_encode": {
           "samples": 7,
-          "min_ms": 614.55559,
-          "median_ms": 825.078945,
-          "mean_ms": 855.2835882857142,
-          "p95_ms": 1105.190285,
-          "max_ms": 1105.190285,
-          "stddev_ms": 154.67746984794272
+          "min_ms": 609.839452,
+          "median_ms": 764.030752,
+          "mean_ms": 778.8728552857143,
+          "p95_ms": 1002.591522,
+          "max_ms": 1002.591522,
+          "stddev_ms": 132.07461784201385
         },
         "webp_lossless_encode": {
           "samples": 7,
-          "min_ms": 2.792007,
-          "median_ms": 2.926818,
-          "mean_ms": 2.9421308571428573,
-          "p95_ms": 3.142017,
-          "max_ms": 3.142017,
-          "stddev_ms": 0.10912127256985833
+          "min_ms": 2.791416,
+          "median_ms": 2.863212,
+          "mean_ms": 2.9998104285714287,
+          "p95_ms": 3.473007,
+          "max_ms": 3.473007,
+          "stddev_ms": 0.2327297779920844
         },
         "sic_compile_reference": {
           "samples": 7,
-          "min_ms": 107.693153,
-          "median_ms": 113.568025,
-          "mean_ms": 114.626508,
-          "p95_ms": 123.866305,
-          "max_ms": 123.866305,
-          "stddev_ms": 5.396875709410399
+          "min_ms": 459.122914,
+          "median_ms": 489.92748,
+          "mean_ms": 499.4174582857143,
+          "p95_ms": 546.293713,
+          "max_ms": 546.293713,
+          "stddev_ms": 33.87820446807426
         },
         "sic_render_reference": {
           "samples": 15,
-          "min_ms": 33.513271,
-          "median_ms": 45.782301,
-          "mean_ms": 44.50906846666667,
-          "p95_ms": 47.970317,
-          "max_ms": 50.996299,
-          "stddev_ms": 4.365077025132575
+          "min_ms": 15.840022,
+          "median_ms": 16.280017,
+          "mean_ms": 16.461500133333335,
+          "p95_ms": 16.8811,
+          "max_ms": 18.114119,
+          "stddev_ms": 0.5501385181413696
         }
       },
       "peak_traced_bytes": {
-        "png_encode": 565054,
+        "png_encode": 565022,
         "webp_encode_wrapper": 263305,
-        "sic_compile_reference": 1098565,
-        "sic_render_reference": 1123070
+        "sic_compile_reference": 3062119,
+        "sic_render_reference": 4769336
       },
       "throughput_megapixels_per_second": {
-        "sic_compile_reference": 0.5717351173255666,
-        "sic_render_reference": 1.4724190430783926
+        "sic_compile_reference": 0.13122488794235776,
+        "sic_render_reference": 3.981168148053189
       },
       "fidelity": {
         "sic_exact": true,
@@ -492,8 +560,10 @@
         "rgba": "945548f7e323a6d3056d23dfb822a28f0ae7bbfc227bdefbf45200b5692e180e",
         "png": "c21ceb8167bf2515539360aff89a5aff0b6099c35003d2d5730356bc66e0de49",
         "webp_lossless": "e3428ee6eb228e4fa79de1f7d5042687b3df3776324235c67c26c292a6c32dde",
-        "sic": "68ed9a3f5da05cedbd1f7e832adbf146373c20e8acee4caa7bb51c4fa3ff3055"
-      }
+        "sic": "df96a3291091c3aa82fe3234f5e3ce08d1e99def7a9b94e404ef46223d4df6c9"
+      },
+      "measured_choice_without_webp": "PNG",
+      "measured_choice_with_webp": "WebP"
     },
     {
       "case": "d_linear_gradient",
@@ -509,72 +579,90 @@
       "selector_choice": "PNG",
       "sizes_bytes": {
         "raw_rgba": 262144,
-        "png": 671,
-        "webp_lossless": 94,
-        "sic": 1572916
+        "png": 666,
+        "webp_lossless": 70,
+        "sic": 96
       },
       "bits_per_pixel": {
-        "png": 0.0819091796875,
-        "webp_lossless": 0.011474609375,
-        "sic": 192.00634765625
+        "png": 0.081298828125,
+        "webp_lossless": 0.008544921875,
+        "sic": 0.01171875
       },
       "ratios": {
-        "sic_to_png": 2344.1371087928464,
-        "sic_to_webp": 16733.14893617021,
-        "png_to_webp": 7.138297872340425
+        "sic_to_png": 0.14414414414414414,
+        "sic_to_webp": 1.3714285714285714,
+        "png_to_webp": 9.514285714285714
       },
       "savings_percent": {
-        "sic_vs_png": -234313.71087928466,
-        "sic_vs_webp": -1673214.8936170212
+        "sic_vs_png": 85.58558558558559,
+        "sic_vs_webp": -37.142857142857146
       },
-      "instruction_count": 65538,
+      "instruction_count": 3,
+      "strategy": "linear-gradient",
+      "candidates": [
+        {
+          "strategy": "merged-rectangles",
+          "bytes": 6172,
+          "instruction_count": 257
+        },
+        {
+          "strategy": "linear-gradient",
+          "bytes": 96,
+          "instruction_count": 3
+        },
+        {
+          "strategy": "periodic-symbol",
+          "bytes": 13404,
+          "instruction_count": 1026
+        }
+      ],
       "timings": {
         "png_encode": {
           "samples": 7,
-          "min_ms": 619.558508,
-          "median_ms": 945.217208,
-          "mean_ms": 1009.4485075714285,
-          "p95_ms": 1394.941975,
-          "max_ms": 1394.941975,
-          "stddev_ms": 258.6486322213738
+          "min_ms": 634.695582,
+          "median_ms": 935.436506,
+          "mean_ms": 1047.7129462857142,
+          "p95_ms": 1573.873849,
+          "max_ms": 1573.873849,
+          "stddev_ms": 340.26936486440707
         },
         "webp_lossless_encode": {
           "samples": 7,
-          "min_ms": 18.731067,
-          "median_ms": 19.076606,
-          "mean_ms": 19.32367442857143,
-          "p95_ms": 20.867447,
-          "max_ms": 20.867447,
-          "stddev_ms": 0.7031353878322141
+          "min_ms": 8.450447,
+          "median_ms": 8.867798,
+          "mean_ms": 9.397670142857143,
+          "p95_ms": 11.482964,
+          "max_ms": 11.482964,
+          "stddev_ms": 1.0270340277466719
         },
         "sic_compile_reference": {
           "samples": 7,
-          "min_ms": 559.03903,
-          "median_ms": 636.552195,
-          "mean_ms": 639.2040285714286,
-          "p95_ms": 692.648968,
-          "max_ms": 692.648968,
-          "stddev_ms": 48.134740415238234
+          "min_ms": 437.850274,
+          "median_ms": 465.746654,
+          "mean_ms": 486.84781742857143,
+          "p95_ms": 531.096276,
+          "max_ms": 531.096276,
+          "stddev_ms": 38.096316148051734
         },
         "sic_render_reference": {
           "samples": 15,
-          "min_ms": 713.307219,
-          "median_ms": 946.000352,
-          "mean_ms": 915.7907178666667,
-          "p95_ms": 993.346763,
-          "max_ms": 1001.379223,
-          "stddev_ms": 85.55680331294019
+          "min_ms": 714.617048,
+          "median_ms": 1119.980909,
+          "mean_ms": 1099.7001918,
+          "p95_ms": 1173.252515,
+          "max_ms": 1216.233352,
+          "stddev_ms": 111.28529072720464
         }
       },
       "peak_traced_bytes": {
-        "png_encode": 564442,
-        "webp_encode_wrapper": 263199,
-        "sic_compile_reference": 23441742,
-        "sic_render_reference": 2622174
+        "png_encode": 564437,
+        "webp_encode_wrapper": 263175,
+        "sic_compile_reference": 3059487,
+        "sic_render_reference": 4726789
       },
       "throughput_megapixels_per_second": {
-        "sic_compile_reference": 0.10252751401843926,
-        "sic_render_reference": 0.07156220162688046
+        "sic_compile_reference": 0.13461290706025442,
+        "sic_render_reference": 0.05959442445193179
       },
       "fidelity": {
         "sic_exact": true,
@@ -584,11 +672,13 @@
         "maximum_channel_error": 0
       },
       "sha256": {
-        "rgba": "13fec2144a5550cc9e05bf5b65d7836c10dff0edb7aa72613f6e1a314f8cd28c",
-        "png": "e35c88c6a50aab7a80b73242aed1084d70333365bc7682b88c3ca0d7c1cb900d",
-        "webp_lossless": "0670d115f0561ad8b43728c5365a9599edbf541a19634a451508f0c2e57bca6c",
-        "sic": "3e6c2cce765d11de1fe967a028f832ecd62a21c8056096e3cc777a3a56c51bdf"
-      }
+        "rgba": "0bc524b835221321ea4f86e53052fe0f4cda35df3119c3c4f1f9d63596d01f4e",
+        "png": "3ef68b453a1e460078f6207f47d5ec5a68d1a6935804a796f58d73f4a549dd5c",
+        "webp_lossless": "32893b5e2221d51883193c9bb180e217d33f2e13b505141696d288d258580b24",
+        "sic": "31269411ae40ec8d4934490ffb3190f01c76ab76a69c656f555a319924211ba7"
+      },
+      "measured_choice_without_webp": "SIC",
+      "measured_choice_with_webp": "WebP"
     },
     {
       "case": "f_radial_illustration",
@@ -606,70 +696,78 @@
         "raw_rgba": 262144,
         "png": 14102,
         "webp_lossless": 11088,
-        "sic": 1249012
+        "sic": 918124
       },
       "bits_per_pixel": {
         "png": 1.721435546875,
         "webp_lossless": 1.353515625,
-        "sic": 152.46728515625
+        "sic": 112.07568359375
       },
       "ratios": {
-        "sic_to_png": 88.5698482484754,
-        "sic_to_webp": 112.6453823953824,
+        "sic_to_png": 65.10594241951496,
+        "sic_to_webp": 82.80339105339105,
         "png_to_webp": 1.2718253968253967
       },
       "savings_percent": {
-        "sic_vs_png": -8756.98482484754,
-        "sic_vs_webp": -11164.53823953824
+        "sic_vs_png": -6410.594241951496,
+        "sic_vs_webp": -8180.339105339105
       },
-      "instruction_count": 52042,
+      "instruction_count": 38255,
+      "strategy": "merged-rectangles",
+      "candidates": [
+        {
+          "strategy": "merged-rectangles",
+          "bytes": 918124,
+          "instruction_count": 38255
+        }
+      ],
       "timings": {
         "png_encode": {
           "samples": 7,
-          "min_ms": 728.912191,
-          "median_ms": 1027.139308,
-          "mean_ms": 1098.291033,
-          "p95_ms": 1469.641618,
-          "max_ms": 1469.641618,
-          "stddev_ms": 274.79768663278253
+          "min_ms": 781.294278,
+          "median_ms": 943.88174,
+          "mean_ms": 1085.7608461428572,
+          "p95_ms": 1427.708999,
+          "max_ms": 1427.708999,
+          "stddev_ms": 258.7109883234806
         },
         "webp_lossless_encode": {
           "samples": 7,
-          "min_ms": 33.822829,
-          "median_ms": 35.392504,
-          "mean_ms": 35.35171285714286,
-          "p95_ms": 37.098969,
-          "max_ms": 37.098969,
-          "stddev_ms": 1.011884310053763
+          "min_ms": 33.109047,
+          "median_ms": 34.809037,
+          "mean_ms": 34.481561142857146,
+          "p95_ms": 35.584127,
+          "max_ms": 35.584127,
+          "stddev_ms": 0.8651780022990209
         },
         "sic_compile_reference": {
           "samples": 7,
-          "min_ms": 448.492424,
-          "median_ms": 491.942839,
-          "mean_ms": 507.1084112857143,
-          "p95_ms": 567.849148,
-          "max_ms": 567.849148,
-          "stddev_ms": 48.32305772630685
+          "min_ms": 783.599948,
+          "median_ms": 823.876118,
+          "mean_ms": 824.962119,
+          "p95_ms": 867.088053,
+          "max_ms": 867.088053,
+          "stddev_ms": 28.163265777518234
         },
         "sic_render_reference": {
           "samples": 15,
-          "min_ms": 564.680137,
-          "median_ms": 798.933395,
-          "mean_ms": 782.2211558,
-          "p95_ms": 911.370889,
-          "max_ms": 911.91759,
-          "stddev_ms": 87.86876684510032
+          "min_ms": 323.525643,
+          "median_ms": 369.41044,
+          "mean_ms": 365.2076742666667,
+          "p95_ms": 391.832036,
+          "max_ms": 392.646083,
+          "stddev_ms": 18.217829894090663
         }
       },
       "peak_traced_bytes": {
-        "png_encode": 577873,
+        "png_encode": 577777,
         "webp_encode_wrapper": 285026,
-        "sic_compile_reference": 18603031,
-        "sic_render_reference": 2298302
+        "sic_compile_reference": 20580026,
+        "sic_render_reference": 5645073
       },
       "throughput_megapixels_per_second": {
-        "sic_compile_reference": 0.12923469329534706,
-        "sic_render_reference": 0.08378193240372596
+        "sic_compile_reference": 0.07944122340967755,
+        "sic_render_reference": 0.17944858396416677
       },
       "fidelity": {
         "sic_exact": true,
@@ -682,8 +780,10 @@
         "rgba": "822704bf54054c63f848aaadf54c4ad36f66ba6c7f9fba6ae45ecf8c321a89e0",
         "png": "7defdb7f346433750260b9731d9f29f118ba33bb17d78f5407b0fc6952c374f4",
         "webp_lossless": "8a38a19297bb8b1a41d8acfa2ff5b232d55451537d09414a41ed119920776006",
-        "sic": "da941aebcbf6c2da59cb809c6bbd9a446424dc114f0d00e957a50feb1371f24e"
-      }
+        "sic": "0886db0eae7b21f1c973128a64bb67ea5d3b9e9e68db1707c0fd9320e469d8b4"
+      },
+      "measured_choice_without_webp": "PNG",
+      "measured_choice_with_webp": "WebP"
     },
     {
       "case": "g_photo_like",
@@ -701,70 +801,78 @@
         "raw_rgba": 262144,
         "png": 120978,
         "webp_lossless": 97076,
-        "sic": 1568188
+        "sic": 1561396
       },
       "bits_per_pixel": {
         "png": 14.767822265625,
         "webp_lossless": 11.85009765625,
-        "sic": 191.42919921875
+        "sic": 190.60009765625
       },
       "ratios": {
-        "sic_to_png": 12.962588239183983,
-        "sic_to_webp": 16.154229675717993,
+        "sic_to_png": 12.906445800062821,
+        "sic_to_webp": 16.084263875726236,
         "png_to_webp": 1.246219456920351
       },
       "savings_percent": {
-        "sic_vs_png": -1196.2588239183983,
-        "sic_vs_webp": -1515.4229675717993
+        "sic_vs_png": -1190.644580006282,
+        "sic_vs_webp": -1508.4263875726238
       },
-      "instruction_count": 65341,
+      "instruction_count": 65058,
+      "strategy": "merged-rectangles",
+      "candidates": [
+        {
+          "strategy": "merged-rectangles",
+          "bytes": 1561396,
+          "instruction_count": 65058
+        }
+      ],
       "timings": {
         "png_encode": {
           "samples": 7,
-          "min_ms": 712.595277,
-          "median_ms": 987.691361,
-          "mean_ms": 907.1305004285714,
-          "p95_ms": 1028.525476,
-          "max_ms": 1028.525476,
-          "stddev_ms": 125.9846824784102
+          "min_ms": 725.285801,
+          "median_ms": 1008.125966,
+          "mean_ms": 958.9221082857142,
+          "p95_ms": 1117.193526,
+          "max_ms": 1117.193526,
+          "stddev_ms": 119.21076326849449
         },
         "webp_lossless_encode": {
           "samples": 7,
-          "min_ms": 169.484753,
-          "median_ms": 179.05194,
-          "mean_ms": 179.81514057142857,
-          "p95_ms": 192.698725,
-          "max_ms": 192.698725,
-          "stddev_ms": 8.109989856323416
+          "min_ms": 164.50386,
+          "median_ms": 169.18035,
+          "mean_ms": 170.15912757142857,
+          "p95_ms": 179.896909,
+          "max_ms": 179.896909,
+          "stddev_ms": 4.993533805172212
         },
         "sic_compile_reference": {
           "samples": 7,
-          "min_ms": 536.470464,
-          "median_ms": 630.23782,
-          "mean_ms": 624.0436767142858,
-          "p95_ms": 691.557501,
-          "max_ms": 691.557501,
-          "stddev_ms": 59.52422507000615
+          "min_ms": 963.976694,
+          "median_ms": 1029.653444,
+          "mean_ms": 1030.0713767142856,
+          "p95_ms": 1137.877088,
+          "max_ms": 1137.877088,
+          "stddev_ms": 58.33004283181686
         },
         "sic_render_reference": {
           "samples": 15,
-          "min_ms": 684.580528,
-          "median_ms": 967.622453,
-          "mean_ms": 919.7541978,
-          "p95_ms": 993.069069,
-          "max_ms": 1007.308608,
-          "stddev_ms": 93.89581566788821
+          "min_ms": 465.084741,
+          "median_ms": 586.808066,
+          "mean_ms": 571.0739482,
+          "p95_ms": 609.774652,
+          "max_ms": 611.74695,
+          "stddev_ms": 41.84234769077392
         }
       },
       "peak_traced_bytes": {
-        "png_encode": 1012615,
+        "png_encode": 1012583,
         "webp_encode_wrapper": 457002,
-        "sic_compile_reference": 23379884,
-        "sic_render_reference": 2617478
+        "sic_compile_reference": 35600983,
+        "sic_render_reference": 6288377
       },
       "throughput_megapixels_per_second": {
-        "sic_compile_reference": 0.10501829029830106,
-        "sic_render_reference": 0.07125381994097814
+        "sic_compile_reference": 0.06362277554886173,
+        "sic_render_reference": 0.11475921849800116
       },
       "fidelity": {
         "sic_exact": true,
@@ -777,8 +885,10 @@
         "rgba": "63df41069e4261e7154e51145b56f0fce168fdbe8031bed27722652d985889c5",
         "png": "1947d091c1559f6e2ee0fe54b337bb51abff5798bd3eba3547d59bde2fe9a16e",
         "webp_lossless": "20c9523d3bd4753f140a3b26d10d835f3ae353324a3e646e06d04a1d37468e52",
-        "sic": "6b8c3da754226981e70ec0a14d28a5c285ae7055a393504501677779df7f8e42"
-      }
+        "sic": "8e85fa94c803bdc44926755cf1e021ab4020942deab568a59c6dd07e0ec226a9"
+      },
+      "measured_choice_without_webp": "PNG",
+      "measured_choice_with_webp": "WebP"
     },
     {
       "case": "g_noise",
@@ -796,70 +906,78 @@
         "raw_rgba": 262144,
         "png": 230370,
         "webp_lossless": 196688,
-        "sic": 1572916
+        "sic": 1572844
       },
       "bits_per_pixel": {
         "png": 28.121337890625,
         "webp_lossless": 24.009765625,
-        "sic": 192.00634765625
+        "sic": 191.99755859375
       },
       "ratios": {
-        "sic_to_png": 6.827781395146937,
-        "sic_to_webp": 7.997010493776946,
+        "sic_to_png": 6.827468854451534,
+        "sic_to_webp": 7.9966444317904495,
         "png_to_webp": 1.1712458309607094
       },
       "savings_percent": {
-        "sic_vs_png": -582.7781395146937,
-        "sic_vs_webp": -699.7010493776946
+        "sic_vs_png": -582.7468854451535,
+        "sic_vs_webp": -699.664443179045
       },
-      "instruction_count": 65538,
+      "instruction_count": 65535,
+      "strategy": "merged-rectangles",
+      "candidates": [
+        {
+          "strategy": "merged-rectangles",
+          "bytes": 1572844,
+          "instruction_count": 65535
+        }
+      ],
       "timings": {
         "png_encode": {
           "samples": 7,
-          "min_ms": 690.150188,
-          "median_ms": 978.572966,
-          "mean_ms": 956.1543078571428,
-          "p95_ms": 1184.388848,
-          "max_ms": 1184.388848,
-          "stddev_ms": 198.90046575768488
+          "min_ms": 681.466189,
+          "median_ms": 1038.40688,
+          "mean_ms": 981.5771198571429,
+          "p95_ms": 1195.397221,
+          "max_ms": 1195.397221,
+          "stddev_ms": 191.06486874727443
         },
         "webp_lossless_encode": {
           "samples": 7,
-          "min_ms": 27.594418,
-          "median_ms": 27.866726,
-          "mean_ms": 28.446456714285713,
-          "p95_ms": 30.682643,
-          "max_ms": 30.682643,
-          "stddev_ms": 1.0171528307327427
+          "min_ms": 28.834024,
+          "median_ms": 31.019614,
+          "mean_ms": 30.99021,
+          "p95_ms": 33.521655,
+          "max_ms": 33.521655,
+          "stddev_ms": 1.6631299334887477
         },
         "sic_compile_reference": {
           "samples": 7,
-          "min_ms": 546.259881,
-          "median_ms": 641.413893,
-          "mean_ms": 635.3766652857142,
-          "p95_ms": 705.553285,
-          "max_ms": 705.553285,
-          "stddev_ms": 60.14685360250969
+          "min_ms": 944.620012,
+          "median_ms": 1019.549143,
+          "mean_ms": 1023.9159714285714,
+          "p95_ms": 1090.791903,
+          "max_ms": 1090.791903,
+          "stddev_ms": 44.49183926197875
         },
         "sic_render_reference": {
           "samples": 15,
-          "min_ms": 724.799211,
-          "median_ms": 959.097239,
-          "mean_ms": 933.3830326666666,
-          "p95_ms": 1019.835297,
-          "max_ms": 1024.477423,
-          "stddev_ms": 86.14113888999093
+          "min_ms": 482.944744,
+          "median_ms": 597.739579,
+          "mean_ms": 587.0584112,
+          "p95_ms": 618.644177,
+          "max_ms": 687.516067,
+          "stddev_ms": 46.28299175983773
         }
       },
       "peak_traced_bytes": {
         "png_encode": 1121943,
         "webp_encode_wrapper": 656226,
-        "sic_compile_reference": 23441742,
-        "sic_render_reference": 2622206
+        "sic_compile_reference": 35804782,
+        "sic_render_reference": 6299825
       },
       "throughput_megapixels_per_second": {
-        "sic_compile_reference": 0.10314511624459795,
-        "sic_render_reference": 0.07021340404352996
+        "sic_compile_reference": 0.06400525221670672,
+        "sic_render_reference": 0.11163454734604439
       },
       "fidelity": {
         "sic_exact": true,
@@ -872,8 +990,10 @@
         "rgba": "913bbb7996ed0ea775101ca750865fdbf940136ad8d7956342c56589f3afcf59",
         "png": "5ae385a5c0ecd543669e0fc297a82d8f22230296ffaecd966f931ef80cdf571a",
         "webp_lossless": "eb0f2562b9fcc31837b8fe0f059e7c1d8276f8dc3a552f110904a961e67db1e0",
-        "sic": "7a9ad874f1f8945b4ed333ca260f9483b50c60027658fb0a967e15667a1c8c2b"
-      }
+        "sic": "1f850fc82641c51684b9af8454e889626654273234df675de102609d1047ad5e"
+      },
+      "measured_choice_without_webp": "PNG",
+      "measured_choice_with_webp": "WebP"
     }
   ]
 }

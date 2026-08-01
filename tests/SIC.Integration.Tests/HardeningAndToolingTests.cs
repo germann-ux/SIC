@@ -122,6 +122,57 @@ public class HardeningAndToolingTests
     }
 
     [Fact]
+    public void Compiler_MergesUniformRowsAndMeasuredSelectorUsesActualSize()
+    {
+        byte[] png = Png(32, 32, Enumerable.Repeat(new SicColor(10, 20, 30, 255), 32 * 32).ToArray());
+
+        SicCompilationResult compilation = new SicPngCompiler().Compile(png, requireSmallerThanSource: false);
+        SicFormatDecision decision = new SicFormatSelector().Select(png);
+
+        Assert.Equal("merged-rectangles", compilation.Strategy);
+        Assert.Equal(2, compilation.InstructionCount);
+        Assert.True(compilation.SerializedBytes!.Length < png.Length);
+        Assert.Equal(SicFormatChoice.Sic, decision.Choice);
+        Assert.Equal(compilation.SerializedBytes.Length, decision.SicBytes);
+    }
+
+    [Fact]
+    public void Compiler_SelectsExactLinearGradientCandidate()
+    {
+        SicColor black = new(0, 0, 0, 255); SicColor white = new(255, 255, 255, 255);
+        SicImage gradient = new SicRenderer().Render(32, 8,
+        [
+            new(SicOpcode.FillLinearGradient, new FillLinearGradientPayload(0, 0, 32, 8, 0.5f, 0.5f, 31.5f, 0.5f, black, white)),
+            new(SicOpcode.End, EndPayload.Instance)
+        ]);
+        SicColor[] colors = Enumerable.Range(0, 32 * 8).Select(index =>
+        {
+            int offset = index * 4; return new SicColor(gradient.Pixels[offset], gradient.Pixels[offset + 1], gradient.Pixels[offset + 2], gradient.Pixels[offset + 3]);
+        }).ToArray();
+
+        SicCompilationResult compilation = new SicPngCompiler().Compile(Png(32, 8, colors), requireSmallerThanSource: false);
+
+        Assert.Equal("linear-gradient", compilation.Strategy);
+        Assert.Equal(3, compilation.InstructionCount);
+        Assert.Contains(compilation.Candidates, candidate => candidate.Strategy == "linear-gradient" && candidate.Exact);
+    }
+
+    [Fact]
+    public void Compiler_CanRepresentPeriodicTilesWithASymbol()
+    {
+        SicColor[] colors = new SicColor[16 * 16];
+        for (int y = 0; y < 16; y++)
+            for (int x = 0; x < 16; x++)
+                colors[(y * 16) + x] = ((x / 2) + (y / 2)) % 2 == 0 ? new(240, 240, 240, 255) : new(20, 20, 20, 255);
+
+        SicCompilationResult compilation = new SicPngCompiler().Compile(Png(16, 16, colors), requireSmallerThanSource: false);
+
+        Assert.Equal("periodic-symbol", compilation.Strategy);
+        Assert.Single(compilation.Program!.SymbolTable);
+        Assert.Contains(compilation.Candidates, candidate => candidate.Strategy == "periodic-symbol" && candidate.Exact);
+    }
+
+    [Fact]
     public void Renderer_UsesSourceOverAlphaComposition()
     {
         SicRenderer renderer = new();

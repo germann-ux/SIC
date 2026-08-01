@@ -34,7 +34,7 @@ Los tamaños SIC son byte-equivalentes al contenedor v0.1 emitido por el algorit
 ## 3. Caracterización estructural completa
 
 '''
-out+=table(['Caso','Clase','Colores','Entropía bpp','Repetición H','Variación local','Score','Selector','Instrucciones'],[[r['case'],r['class'],r['unique_colors'],f(r['rgba_entropy_bits_per_pixel']),f(r['horizontal_repetition']),f(r['local_variation']),f(r['selector_score']),r['selector_choice'],r['instruction_count']] for r in rs])
+out+=table(['Caso','Clase','Colores','Entropía bpp','Repetición H','Variación','Score','Estrategia','Sin WebP','Con WebP','Instr.'],[[r['case'],r['class'],r['unique_colors'],f(r['rgba_entropy_bits_per_pixel']),f(r['horizontal_repetition']),f(r['local_variation']),f(r['selector_score']),r['strategy'],r['measured_choice_without_webp'],r['measured_choice_with_webp'],r['instruction_count']] for r in rs])
 out+='''
 ## 4. Tamaños, densidad y comparativas
 
@@ -43,7 +43,14 @@ Un ratio menor que 1 favorece a SIC. Un ahorro negativo significa que SIC ocupa 
 '''
 out+=table(['Caso','PNG B','WebP B','SIC B','PNG bpp','WebP bpp','SIC bpp','SIC/PNG','SIC/WebP','Δ SIC vs PNG','Δ SIC vs WebP'],[[r['case'],r['sizes_bytes']['png'],r['sizes_bytes']['webp_lossless'],r['sizes_bytes']['sic'],f(r['bits_per_pixel']['png']),f(r['bits_per_pixel']['webp_lossless']),f(r['bits_per_pixel']['sic']),f(r['ratios']['sic_to_png']),f(r['ratios']['sic_to_webp']),f(r['savings_percent']['sic_vs_png'],1)+'%',f(r['savings_percent']['sic_vs_webp'],1)+'%'] for r in rs])
 out+='''
-**Resultado de tamaño:** el compilador actual no gana ningún caso: 0/9 frente a PNG y 0/9 frente a WebP lossless. Esto no refuta el formato SIC; identifica una deficiencia concreta del compilador por runs: no fusiona runs verticales ni reconoce formas/gradientes/símbolos. El caso sólido genera 256 rectángulos, cuando una representación consciente de geometría necesitaría solamente `CLEAR`/`END`.
+**Resultado de tamaño:** el compilador optimizado gana 4/9 casos frente a PNG y 0/9 frente a WebP lossless. La decisión medida elige SIC para sólido, UI, franjas y gradiente cuando el baseline es PNG; con WebP lossless disponible, WebP gana los nueve casos.
+
+### 4.1 Mejora contra el compilador por runs original
+
+'''
+previous={'a_solid':6196,'a_ui_card':17332,'b_vertical_stripes':98356,'c_checkerboard_8px':196660,'c_pixel_art_tiles':73780,'d_linear_gradient':1572916,'f_radial_illustration':1249012,'g_photo_like':1568188,'g_noise':1572916}
+out+=table(['Caso','SIC anterior B','SIC optimizado B','Reducción','Estrategia'],[[r['case'],previous[r['case']],r['sizes_bytes']['sic'],f((1-r['sizes_bytes']['sic']/previous[r['case']])*100,2)+'%',r['strategy']] for r in rs])
+out+='''
 
 ## 5. Distribuciones temporales del harness de referencia
 
@@ -64,21 +71,20 @@ Todos los casos SIC y WebP fueron exactos: 0 píxeles distintos, MAE 0 y error m
 
 ## 7. Lectura por clase
 
-- **Clase A (solid/UI):** las features detectan correctamente alta estructura, pero el compilador no la explota vertical ni semánticamente. Los ratios SIC/PNG son 9.317 y 22.686.
-- **Clase B/C (stripes, checkerboard, pixel art):** la repetición es alta, pero cada cambio horizontal se repite por fila. La falta de símbolos y fusión 2D eleva el stream a 3,074–8,194 instrucciones.
-- **Clase D (gradiente):** aunque la ISA tiene gradiente lineal, el compilador por runs emite 65,538 instrucciones. Es la señal más clara de que debe detectarse `FILL_LINEAR_GRADIENT`.
-- **Clase F/G:** el selector rechaza correctamente radial/photo/noise para SIC bajo las features actuales. SIC queda entre 6.828× y 88.570× el PNG.
+- **Clase A (solid/UI):** la selección de fondo y fusión vertical reducen sólido de 6,196 a 52 bytes y UI de 17,332 a 292 bytes; ambos vencen a PNG.
+- **Clase B/C:** franjas baja de 98,356 a 244 bytes y vence a PNG. Checkerboard y pixel art usan símbolos periódicos y mejoran sustancialmente, pero todavía pierden contra PNG/WebP.
+- **Clase D (gradiente):** la detección exacta de `FILL_LINEAR_GRADIENT` reduce 1,572,916 bytes/65,538 instrucciones a 96 bytes/3 instrucciones y vence a PNG.
+- **Clase F/G:** la fusión 2D reduce parcialmente la ilustración; fotografía y ruido siguen siendo rechazos naturales para SIC.
 - **WebP lossless:** domina este corpus sintético; su mejor resultado es 44 bytes en sólido y el peor 196,688 bytes en ruido.
 
 ## 8. Implicaciones de ingeniería verificables
 
-1. Añadir fusión vertical de runs idénticos antes de cualquier optimización avanzada.
-2. Detectar fondo uniforme y sustituirlo por `CLEAR`.
-3. Detectar gradientes lineales antes de degradar a runs.
-4. Extraer regiones rectangulares y símbolos repetidos en UI/pixel art.
-5. Hacer que el selector estime el tamaño **producido por el compilador real**: actualmente recomienda SIC en 5/9 casos, pero SIC no gana ninguno.
-6. Mantener el rechazo de fotografía/ruido y medir siempre por clase.
-7. Ejecutar el runner .NET en CI o en una máquina con SDK para separar coste del algoritmo, parser, validación y renderer nativos.
+1. Las cuatro debilidades prioritarias quedaron convertidas en candidatos verificables: fondo dominante, fusión 2D, gradiente exacto y símbolo periódico.
+2. La selección final compara bytes serializados de candidatos que fueron renderizados y verificados exactamente.
+3. El selector debe conservar la medición de baselines reales: las features solas sirven para preselección, no para decidir almacenamiento.
+4. El próximo salto para checkerboard/pixel art es reducir el overhead de cada instancia de símbolo o añadir patrones `PATT`.
+5. Mantener el rechazo de fotografía/ruido y medir siempre por clase.
+6. Ejecutar el runner .NET en CI o en una máquina con SDK para separar coste del algoritmo, parser, validación y renderer nativos.
 
 ## 9. Archivos y reproducibilidad
 

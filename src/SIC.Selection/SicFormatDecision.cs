@@ -7,4 +7,8 @@ public sealed record SicFormatDecision(
     double StructuralScore,
     double LocalVariation,
     double RunRepetition,
-    string Reason);
+    string Reason,
+    int? PngBytes = null,
+    int? WebPBytes = null,
+    int? SicBytes = null,
+    string? SicStrategy = null);

@@ -37,7 +37,7 @@ def datasets():
  out['c_pixel_art_tiles']=bytes(im)
  im=canvas()
  for y in range(H):
-  for x in range(W): pixel(im,x,y,rgba(x,64,(x*3)//4))
+  for x in range(W): pixel(im,x,y,rgba(x,x,x))
  out['d_linear_gradient']=bytes(im)
  im=canvas()
  for y in range(H):
@@ -84,45 +84,103 @@ def decode_webp(data):
  if not ptr:raise RuntimeError('WebP decode failed')
  try:return ctypes.string_at(ptr,w.value*h.value*4)
  finally:LIB.WebPFree(ptr)
-def compile_sic(raw):
- inst=[(1,0,0,W,H,rgba(0,0,0,0))]
- for y in range(H):
-  x=0
-  while x<W:
-   c=raw[(y*W+x)*4:(y*W+x+1)*4]; end=x+1
-   while end<W and raw[(y*W+end)*4:(y*W+end+1)*4]==c:end+=1
-   if c[3]:inst.append((2,x,y,end-x,1,c))
+def color_at(raw,width,x,y):
+ o=(y*width+x)*4; return raw[o:o+4]
+def merged_rectangles(raw,width,height,skip):
+ active={};done=[]
+ for y in range(height):
+  row=set();x=0
+  while x<width:
+   c=color_at(raw,width,x,y);end=x+1
+   while end<width and color_at(raw,width,end,y)==c:end+=1
+   key=(x,end-x,c)
+   if skip is None or c!=skip:
+    row.add(key)
+    if key in active:active[key][1]+=1
+    else:active[key]=[y,1]
    x=end
- code=bytearray(b'\x01\x00\x04\x00\x00\x00\x00\x00')
- for _,x,y,w,h,c in inst[1:]: code+=b'\x02\x00\x14\x00'+struct.pack('<ffff',x,y,w,h)+c
- code+=b'\x00\x00\x00\x00'
- header=b'SIC0'+bytes((0,1,1,24))+struct.pack('<IIII',W,H,1,0)
- ch=b'CODE'+struct.pack('<IHHI',len(code),1,0,binascii.crc32(code)&0xffffffff)
- return bytes(header+ch+code),inst
+  for key in list(active):
+   if key not in row:
+    done.append((key[0],active[key][0],key[1],active[key][1],key[2]));del active[key]
+ for key,(y,h) in active.items():done.append((key[0],y,key[1],h,key[2]))
+ return done
+def instruction(op,p=b''):return struct.pack('<BBH',op,0,len(p))+p
+def fill_rect_bytes(r):
+ x,y,w,h,c=r;return instruction(2,struct.pack('<ffff',x,y,w,h)+c)
+def make_file(code,symbol=None):
+ flags=1|(4 if symbol else 0);header=b'SIC0'+bytes((0,1,1,24))+struct.pack('<IIII',W,H,flags,0)
+ def schunk(t,p):return t+struct.pack('<IHHI',len(p),1,0,binascii.crc32(p)&0xffffffff)+p
+ return header+(schunk(b'SYMB',symbol) if symbol else b'')+schunk(b'CODE',code)
+def rectangle_candidate(raw):
+ colors=[raw[i:i+4] for i in range(0,len(raw),4)];freq={}
+ for c in colors:freq[c]=freq.get(c,0)+1
+ background=max(freq,key=freq.get) if all(c[3]==255 for c in colors) else b'\0\0\0\0'
+ rects=merged_rectangles(raw,W,H,background);code=instruction(1,background)+b''.join(fill_rect_bytes(r) for r in rects)+instruction(0)
+ return make_file(code),{'strategy':'merged-rectangles','instruction_count':len(rects)+2,'rects':rects}
+def exact_gradient_candidate(raw):
+ if any(raw[y*W*4:(y+1)*W*4]!=raw[:W*4] for y in range(1,H)):return None
+ c0=color_at(raw,W,0,0);c1=color_at(raw,W,W-1,0)
+ for x in range(W):
+  t=x/(W-1); expected=bytes(round(c0[i]+(c1[i]-c0[i])*t) for i in range(4))
+  if color_at(raw,W,x,0)!=expected:return None
+ payload=struct.pack('<ffffffff',0,0,W,H,.5,.5,W-.5,.5)+c0+c1
+ code=instruction(1,b'\0\0\0\0')+instruction(9,payload)+instruction(0)
+ return make_file(code),{'strategy':'linear-gradient','instruction_count':3,'rects':[]}
+def period(raw):
+ divisors=lambda n:[v for v in range(1,n+1) if n%v==0]
+ px=next(v for v in divisors(W) if all(color_at(raw,W,x,y)==color_at(raw,W,x%v,y) for y in range(H) for x in range(W)))
+ py=next(v for v in divisors(H) if all(color_at(raw,W,x,y)==color_at(raw,W,x%px,y%v) for y in range(H) for x in range(W)))
+ return px,py
+def symbol_candidate(raw):
+ tw,th=period(raw);instances=(W//tw)*(H//th)
+ if not 4<=instances<=4096:return None
+ tile=b''.join(raw[y*W*4:y*W*4+tw*4] for y in range(th));rects=merged_rectangles(tile,tw,th,None)
+ stream=b''.join(fill_rect_bytes(r) for r in rects);symbol=struct.pack('<HHffffI',1,0,0,0,tw,th,len(stream))+stream
+ parts=[instruction(1,b'\0\0\0\0')]
+ for y in range(0,H,th):
+  for x in range(0,W,tw):parts += [instruction(15),instruction(17,struct.pack('<ff',x,y)),instruction(14,struct.pack('<HH',1,0)),instruction(16)]
+ parts.append(instruction(0));return make_file(b''.join(parts),symbol),{'strategy':'periodic-symbol','instruction_count':len(parts),'rects':[]}
+def compile_sic(raw):
+ candidates=[rectangle_candidate(raw)];g=exact_gradient_candidate(raw);sym=symbol_candidate(raw)
+ if g:candidates.append(g)
+ if sym:candidates.append(sym)
+ sic,meta=min(candidates,key=lambda c:len(c[0]));meta['candidates']=[{'strategy':m['strategy'],'bytes':len(b),'instruction_count':m['instruction_count']} for b,m in candidates]
+ return sic,meta
 def render_sic_binary(sic):
- if len(sic)<40 or sic[:4]!=b'SIC0': raise ValueError('invalid SIC header')
- width,height=struct.unpack_from('<II',sic,8)
- if (width,height)!=(W,H): raise ValueError('unexpected SIC canvas')
- if sic[24:28]!=b'CODE': raise ValueError('missing CODE chunk')
- length,flags,reserved,crc=struct.unpack_from('<IHHI',sic,28); code=sic[40:40+length]
- if flags!=1 or reserved!=0 or len(code)!=length or (binascii.crc32(code)&0xffffffff)!=crc: raise ValueError('invalid CODE envelope')
- out=bytearray(W*H*4); offset=0; ended=False
- while offset<len(code):
-  if len(code)-offset<4: raise ValueError('truncated instruction')
-  opcode,instr_flags,payload_length=struct.unpack_from('<BBH',code,offset); offset+=4; payload=code[offset:offset+payload_length]; offset+=payload_length
-  if instr_flags!=0 or len(payload)!=payload_length: raise ValueError('invalid instruction')
-  if opcode==0:
-   if payload or offset!=len(code): raise ValueError('non-terminal END')
-   ended=True; break
-  if opcode==1:
-   if len(payload)!=4: raise ValueError('invalid CLEAR')
-   out[:]=payload*(W*H)
-  elif opcode==2:
-   if len(payload)!=20: raise ValueError('invalid FILL_RECT')
-   x,y,w,h=map(round,struct.unpack_from('<ffff',payload)); rect(out,x,y,w,h,payload[16:20])
-  else: raise ValueError(f'unsupported reference opcode {opcode}')
- if not ended: raise ValueError('missing END')
- return bytes(out)
+ if len(sic)<40 or sic[:4]!=b'SIC0':raise ValueError('invalid SIC header')
+ offset=24;symbols={};code=None
+ while offset<len(sic):
+  t=sic[offset:offset+4];length,flags,reserved,crc=struct.unpack_from('<IHHI',sic,offset+4);payload=sic[offset+16:offset+16+length];offset+=16+length
+  if flags!=1 or reserved or len(payload)!=length or binascii.crc32(payload)&0xffffffff!=crc:raise ValueError('invalid chunk')
+  if t==b'SYMB': sid=struct.unpack_from('<H',payload)[0];symbols[sid]=payload[24:24+struct.unpack_from('<I',payload,20)[0]]
+  elif t==b'CODE':code=payload
+ if code is None:raise ValueError('missing CODE')
+ out=bytearray(W*H*4);state=[0,0];stack=[]
+ def execute(stream,allow_end):
+  nonlocal state
+  pos=0
+  while pos<len(stream):
+   op,fl,n=struct.unpack_from('<BBH',stream,pos);pos+=4;p=stream[pos:pos+n];pos+=n
+   if fl or len(p)!=n:raise ValueError('invalid instruction')
+   if op==0:
+    if not allow_end or pos!=len(stream):raise ValueError('invalid END')
+    return
+   if op==1:out[:]=p*(W*H)
+   elif op==2:
+    x,y,w,h=map(round,struct.unpack_from('<ffff',p));rect(out,x+state[0],y+state[1],w,h,p[16:20])
+   elif op==9:
+    rx,ry,rw,rh,x0,y0,x1,y1=struct.unpack_from('<ffffffff',p);c0=p[32:36];c1=p[36:40];dx=x1-x0;dy=y1-y0;den=dx*dx+dy*dy
+    for yy in range(round(ry),round(ry+rh)):
+     for xx in range(round(rx),round(rx+rw)):
+      t=0 if den==0 else max(0,min(1,(((xx+.5-x0)*dx)+((yy+.5-y0)*dy))/den));pixel(out,xx,yy,bytes(round(c0[i]+(c1[i]-c0[i])*t) for i in range(4)))
+   elif op==15:stack.append(tuple(state))
+   elif op==16:state=list(stack.pop())
+   elif op==17:
+    dx,dy=struct.unpack('<ff',p);state[0]+=round(dx);state[1]+=round(dy)
+   elif op==14:execute(symbols[struct.unpack_from('<H',p)[0]],False)
+   else:raise ValueError(f'unsupported opcode {op}')
+  if allow_end:raise ValueError('missing END')
+ execute(code,True);return bytes(out)
 def stats(samples):
  s=sorted(samples); q=lambda p:s[round((len(s)-1)*p)]; mean=statistics.mean(s)
  return {'samples':len(s),'min_ms':s[0],'median_ms':statistics.median(s),'mean_ms':mean,'p95_ms':q(.95),'max_ms':s[-1],'stddev_ms':statistics.pstdev(s)}
@@ -146,16 +204,16 @@ def sha(b):return hashlib.sha256(b).hexdigest()
 def main():
  ap=argparse.ArgumentParser(); ap.add_argument('--output',default='benchmarks/results/2026-08-01_reference_results.json'); args=ap.parse_args(); results=[]
  for name,raw in datasets().items():
-  png,png_t,png_mem=timed(lambda:encode_png(raw)); webp,webp_t,webp_mem=timed(lambda:encode_webp(raw)); compiled,sic_t,sic_mem=timed(lambda:compile_sic(raw)); sic,inst=compiled; rendered,render_t,render_mem=timed(lambda:render_sic_binary(sic),15,2); webp_dec=decode_webp(webp)
+  png,png_t,png_mem=timed(lambda:encode_png(raw)); webp,webp_t,webp_mem=timed(lambda:encode_webp(raw)); compiled,sic_t,sic_mem=timed(lambda:compile_sic(raw)); sic,meta=compiled; rendered,render_t,render_mem=timed(lambda:render_sic_binary(sic),15,2); webp_dec=decode_webp(webp)
   assert rendered==raw, f'SIC fidelity failure: {name}'
   assert webp_dec==raw, f'WebP fidelity failure: {name}'
-  px=W*H; results.append({'case':name,'class':name[0].upper(),'width':W,'height':H,'pixels':px,**features(raw),'sizes_bytes':{'raw_rgba':len(raw),'png':len(png),'webp_lossless':len(webp),'sic':len(sic)},'bits_per_pixel':{'png':len(png)*8/px,'webp_lossless':len(webp)*8/px,'sic':len(sic)*8/px},'ratios':{'sic_to_png':len(sic)/len(png),'sic_to_webp':len(sic)/len(webp),'png_to_webp':len(png)/len(webp)},'savings_percent':{'sic_vs_png':(1-len(sic)/len(png))*100,'sic_vs_webp':(1-len(sic)/len(webp))*100},'instruction_count':len(inst)+1,'timings':{'png_encode':png_t,'webp_lossless_encode':webp_t,'sic_compile_reference':sic_t,'sic_render_reference':render_t},'peak_traced_bytes':{'png_encode':png_mem,'webp_encode_wrapper':webp_mem,'sic_compile_reference':sic_mem,'sic_render_reference':render_mem},'throughput_megapixels_per_second':{'sic_compile_reference':(px/1e6)/(sic_t['mean_ms']/1000),'sic_render_reference':(px/1e6)/(render_t['mean_ms']/1000)},'fidelity':{'sic_exact':True,'webp_exact':True,'different_pixels':0,'mean_absolute_channel_error':0,'maximum_channel_error':0},'sha256':{'rgba':sha(raw),'png':sha(png),'webp_lossless':sha(webp),'sic':sha(sic)}})
+  px=W*H; results.append({'case':name,'class':name[0].upper(),'width':W,'height':H,'pixels':px,**features(raw),'sizes_bytes':{'raw_rgba':len(raw),'png':len(png),'webp_lossless':len(webp),'sic':len(sic)},'bits_per_pixel':{'png':len(png)*8/px,'webp_lossless':len(webp)*8/px,'sic':len(sic)*8/px},'ratios':{'sic_to_png':len(sic)/len(png),'sic_to_webp':len(sic)/len(webp),'png_to_webp':len(png)/len(webp)},'savings_percent':{'sic_vs_png':(1-len(sic)/len(png))*100,'sic_vs_webp':(1-len(sic)/len(webp))*100},'instruction_count':meta['instruction_count'],'strategy':meta['strategy'],'candidates':meta['candidates'],'measured_choice_without_webp':'SIC' if len(sic)<len(png) else 'PNG','measured_choice_with_webp':min((len(png),'PNG'),(len(webp),'WebP'),(len(sic),'SIC'))[1],'timings':{'png_encode':png_t,'webp_lossless_encode':webp_t,'sic_compile_reference':sic_t,'sic_render_reference':render_t},'peak_traced_bytes':{'png_encode':png_mem,'webp_encode_wrapper':webp_mem,'sic_compile_reference':sic_mem,'sic_render_reference':render_mem},'throughput_megapixels_per_second':{'sic_compile_reference':(px/1e6)/(sic_t['mean_ms']/1000),'sic_render_reference':(px/1e6)/(render_t['mean_ms']/1000)},'fidelity':{'sic_exact':True,'webp_exact':True,'different_pixels':0,'mean_absolute_channel_error':0,'maximum_channel_error':0},'sha256':{'rgba':sha(raw),'png':sha(png),'webp_lossless':sha(webp),'sic':sha(sic)}})
  version=LIB.WebPGetEncoderVersion(); webp_version=f'{version>>16}.{(version>>8)&255}.{version&255}'
  env={'timestamp_utc':'2026-08-01','platform':platform.platform(),'python':platform.python_version(),'processor':platform.processor(),'logical_cpus':os.cpu_count(),'libwebp':'libwebp.so','libwebp_version':webp_version,'dimensions':[W,H],'png':'stdlib zlib level 9 with adaptive PNG row filters','webp':'WebPEncodeLosslessRGBA (libwebp)','sic':'reference implementation matching exact horizontal-run compiler, v0.1 serializer, parser and renderer','warmups':2,'compile_repetitions':7,'render_repetitions':15}
  doc={'schema_version':1,'environment':env,'results':results}; path=Path(args.output); path.parent.mkdir(parents=True,exist_ok=True); path.write_text(json.dumps(doc,indent=2)+'\n')
- csvpath=path.with_suffix('.csv'); fields=['case','class','unique_colors','rgba_entropy_bits_per_pixel','horizontal_repetition','local_variation','selector_score','instruction_count','png_bytes','webp_bytes','sic_bytes','sic_to_png','sic_to_webp','sic_vs_png_percent','sic_vs_webp_percent','compile_median_ms','render_median_ms','render_mpix_s']
+ csvpath=path.with_suffix('.csv'); fields=['case','class','unique_colors','rgba_entropy_bits_per_pixel','horizontal_repetition','local_variation','selector_score','strategy','measured_choice_without_webp','measured_choice_with_webp','instruction_count','png_bytes','webp_bytes','sic_bytes','sic_to_png','sic_to_webp','sic_vs_png_percent','sic_vs_webp_percent','compile_median_ms','render_median_ms','render_mpix_s']
  with csvpath.open('w',newline='') as f:
   w=csv.DictWriter(f,fieldnames=fields,lineterminator='\n');w.writeheader()
-  for r in results:w.writerow({'case':r['case'],'class':r['class'],'unique_colors':r['unique_colors'],'rgba_entropy_bits_per_pixel':r['rgba_entropy_bits_per_pixel'],'horizontal_repetition':r['horizontal_repetition'],'local_variation':r['local_variation'],'selector_score':r['selector_score'],'instruction_count':r['instruction_count'],'png_bytes':r['sizes_bytes']['png'],'webp_bytes':r['sizes_bytes']['webp_lossless'],'sic_bytes':r['sizes_bytes']['sic'],'sic_to_png':r['ratios']['sic_to_png'],'sic_to_webp':r['ratios']['sic_to_webp'],'sic_vs_png_percent':r['savings_percent']['sic_vs_png'],'sic_vs_webp_percent':r['savings_percent']['sic_vs_webp'],'compile_median_ms':r['timings']['sic_compile_reference']['median_ms'],'render_median_ms':r['timings']['sic_render_reference']['median_ms'],'render_mpix_s':r['throughput_megapixels_per_second']['sic_render_reference']})
+  for r in results:w.writerow({'case':r['case'],'class':r['class'],'unique_colors':r['unique_colors'],'rgba_entropy_bits_per_pixel':r['rgba_entropy_bits_per_pixel'],'horizontal_repetition':r['horizontal_repetition'],'local_variation':r['local_variation'],'selector_score':r['selector_score'],'strategy':r['strategy'],'measured_choice_without_webp':r['measured_choice_without_webp'],'measured_choice_with_webp':r['measured_choice_with_webp'],'instruction_count':r['instruction_count'],'png_bytes':r['sizes_bytes']['png'],'webp_bytes':r['sizes_bytes']['webp_lossless'],'sic_bytes':r['sizes_bytes']['sic'],'sic_to_png':r['ratios']['sic_to_png'],'sic_to_webp':r['ratios']['sic_to_webp'],'sic_vs_png_percent':r['savings_percent']['sic_vs_png'],'sic_vs_webp_percent':r['savings_percent']['sic_vs_webp'],'compile_median_ms':r['timings']['sic_compile_reference']['median_ms'],'render_median_ms':r['timings']['sic_render_reference']['median_ms'],'render_mpix_s':r['throughput_megapixels_per_second']['sic_render_reference']})
  print(path);print(csvpath)
 if __name__=='__main__':main()

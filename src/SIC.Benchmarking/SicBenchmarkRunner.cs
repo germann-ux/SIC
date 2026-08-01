@@ -32,6 +32,8 @@ public sealed record SicBenchmarkResult(
     double? SicToPngRatio,
     double? SicToWebPRatio,
     int InstructionCount,
+    string Strategy,
+    IReadOnlyList<SicCompilationCandidate> Candidates,
     SicTimingStatistics CompileTime,
     SicTimingStatistics RenderTime,
     long CompileAllocatedBytesMean,
@@ -102,7 +104,7 @@ public sealed class SicBenchmarkRunner
             caseName, (int)source.Width, (int)source.Height, png.Length, webP?.Length, sicBytes,
             sicBytes is null ? null : (double)sicBytes / png.Length,
             sicBytes is null || webP is null ? null : (double)sicBytes / webP.Length,
-            compilation.InstructionCount, compileStatistics, renderStatistics,
+            compilation.InstructionCount, compilation.Strategy, compilation.Candidates, compileStatistics, renderStatistics,
             compileAllocated / compileRepetitions, renderAllocated / renderRepetitions, throughput, fidelity,
             Hash(png), webP is null ? null : Hash(webP), compilation.SerializedBytes is null ? null : Hash(compilation.SerializedBytes),
             compilation.Accepted, compilation.Reason);

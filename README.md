@@ -13,7 +13,7 @@ El pipeline operativo separa lectura binaria, materialización/normalización, v
 - parser defensivo con CRC32, chunks críticos, campos reservados, `END` estricto y límites de chunks/payloads/instrucciones;
 - límites operativos de canvas, recursos, pila, llamadas a símbolos e instrucciones ejecutadas;
 - serializer binario del perfil mínimo;
-- compilador PNG → SIC exacto por runs para PNG de 8 bits no entrelazados en gris, RGB o RGBA;
+- compilador PNG → SIC exacto con candidatos de fondo/rectángulos 2D, gradiente y símbolos periódicos para PNG de 8 bits no entrelazados en gris, RGB o RGBA;
 - selector explicable entre SIC, PNG y WebP;
 - benchmark reproducible de tamaño, compilación y render, con baseline WebP opcional;
 - CLI para generar muestras, renderizar, compilar, seleccionar y medir.
@@ -44,6 +44,6 @@ sic benchmark input.png [baseline.webp]
 
 ## Límites actuales
 
-El compilador PNG inicial prioriza exactitud y trazabilidad sobre optimización geométrica avanzada. `PATT`, ruido, gradiente radial, rotación y contornos pertenecen a extensiones posteriores al perfil mínimo. El benchmark acepta un WebP pre-codificado para evitar fijar implícitamente un encoder, versión o política de calidad no comparable.
+El compilador PNG prioriza exactitud verificable: cada candidato se renderiza y compara antes de competir por tamaño. `PATT`, ruido, gradiente radial, rotación y contornos pertenecen a extensiones posteriores al perfil mínimo. El benchmark acepta un WebP pre-codificado para evitar fijar implícitamente un encoder, versión o política de calidad no comparable.
 
 Los resultados reproducibles más recientes están documentados en `benchmarks/results/2026-08-01_reference_report.md`; los datos sin redondear y hashes de cada artefacto están en el JSON contiguo.

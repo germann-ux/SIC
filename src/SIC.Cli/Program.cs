@@ -99,8 +99,8 @@ static int RunCompile(string[] args)
 static int RunSelect(string[] args)
 {
     if (args.Length != 2) { Console.Error.WriteLine("Usage: sic select <input.png>"); return 1; }
-    var image = new SicPngDecoder().Decode(File.ReadAllBytes(args[1]));
-    SicFormatDecision decision = new SicFormatSelector().Select(image);
+    byte[] png = File.ReadAllBytes(args[1]);
+    SicFormatDecision decision = new SicFormatSelector().Select(png);
     Console.WriteLine($"{decision.Choice}: score={decision.StructuralScore:F3}; {decision.Reason}");
     return 0;
 }
