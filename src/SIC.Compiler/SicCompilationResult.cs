@@ -7,7 +7,8 @@ public sealed record SicCompilationCandidate(
     int SerializedBytes,
     int MainInstructionCount,
     int SymbolCount,
-    bool Exact);
+    bool Exact,
+    int PatternCount = 0);
 
 public sealed record SicCompilationResult(
     bool Accepted,

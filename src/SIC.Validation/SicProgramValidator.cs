@@ -12,12 +12,14 @@ public sealed class SicProgramValidator
         List<string> errors = new();
         ValidateHeader(program.Header, errors);
         ValidateResources(program, errors);
-        ValidateStream(program.Instructions, program.SymbolTable, requireEnd: true, "CODE", errors);
+        ValidateStream(program.Instructions, program.SymbolTable, program.PatternTable, requireEnd: true, isPattern: false, "CODE", errors);
 
         foreach (SicSymbol symbol in program.SymbolTable.Values)
         {
-            ValidateSymbol(symbol, program.SymbolTable, errors);
+            ValidateSymbol(symbol, program.SymbolTable, program.PatternTable, errors);
         }
+        foreach (SicPattern pattern in program.PatternTable.Values)
+            ValidatePattern(pattern, program.SymbolTable, program.PatternTable, errors);
         ValidateSymbolCycles(program.SymbolTable, errors);
         return errors.Count == 0 ? ValidationResult.Success : new ValidationResult(false, errors);
     }
@@ -34,31 +36,65 @@ public sealed class SicProgramValidator
             errors.Add("Canvas dimensions exceed the minimal profile operational limits.");
         if (h.Reserved != 0) errors.Add("Header reserved field must be zero.");
 
-        uint supported = SicConstants.GlobalFlagUsesAlpha | SicConstants.GlobalFlagUsesPalette | SicConstants.GlobalFlagHasSymbols;
+        uint supported = SicConstants.GlobalFlagUsesAlpha | SicConstants.GlobalFlagUsesPalette | SicConstants.GlobalFlagHasSymbols | SicConstants.GlobalFlagHasPatterns;
         if ((h.GlobalFlags & ~supported) != 0) errors.Add("GlobalFlags contains unsupported bits for the minimal profile.");
     }
 
     private static void ValidateResources(SicProgram program, List<string> errors)
     {
         if (program.SymbolTable.Count > SicConstants.MaximumSymbols) errors.Add("Symbol count exceeds the operational limit.");
+        if (program.PatternTable.Count > SicConstants.MaximumPatterns) errors.Add("Pattern count exceeds the operational limit.");
         bool usesPalette = (program.Header.GlobalFlags & SicConstants.GlobalFlagUsesPalette) != 0;
         if (usesPalette && program.ColorPalette.Count == 0) errors.Add("USES_PALETTE requires a non-empty materialized palette.");
         if (!usesPalette && program.ColorPalette.Count != 0) errors.Add("A materialized palette requires USES_PALETTE.");
         if (program.ColorPalette.Count > SicConstants.MaximumPaletteColors) errors.Add("Palette count exceeds the operational limit.");
         bool hasSymbols = (program.Header.GlobalFlags & SicConstants.GlobalFlagHasSymbols) != 0;
         if (hasSymbols != (program.SymbolTable.Count != 0)) errors.Add("HAS_SYMBOLS does not match the materialized symbol table.");
+        bool hasPatterns = (program.Header.GlobalFlags & SicConstants.GlobalFlagHasPatterns) != 0;
+        if (hasPatterns != (program.PatternTable.Count != 0)) errors.Add("HAS_PATTERNS does not match the materialized pattern table.");
     }
 
-    private static void ValidateSymbol(SicSymbol symbol, IReadOnlyDictionary<ushort, SicSymbol> symbols, List<string> errors)
+    private static void ValidateSymbol(SicSymbol symbol, IReadOnlyDictionary<ushort, SicSymbol> symbols,
+        IReadOnlyDictionary<ushort, SicPattern> patterns, List<string> errors)
     {
         if (!Finite(symbol.BoundsX, symbol.BoundsY, symbol.BoundsWidth, symbol.BoundsHeight))
             errors.Add($"SYMB {symbol.Id} contains non-finite bounds.");
         if (symbol.BoundsWidth < 0 || symbol.BoundsHeight < 0)
             errors.Add($"SYMB {symbol.Id} bounds width and height cannot be negative.");
-        ValidateStream(symbol.Instructions, symbols, requireEnd: false, $"SYMB {symbol.Id}", errors);
+        ValidateStream(symbol.Instructions, symbols, patterns, requireEnd: false, isPattern: false, $"SYMB {symbol.Id}", errors);
     }
 
-    private static void ValidateStream(IReadOnlyList<SicInstruction> instructions, IReadOnlyDictionary<ushort, SicSymbol> symbols, bool requireEnd, string context, List<string> errors)
+    private static void ValidatePattern(SicPattern pattern, IReadOnlyDictionary<ushort, SicSymbol> symbols,
+        IReadOnlyDictionary<ushort, SicPattern> patterns, List<string> errors)
+    {
+        if (!Finite(pattern.TileWidth, pattern.TileHeight) || pattern.TileWidth <= 0 || pattern.TileHeight <= 0)
+            errors.Add($"PATT {pattern.Id} tile dimensions must be finite and positive.");
+        ValidateStream(pattern.Instructions, symbols, patterns, requireEnd: false, isPattern: true, $"PATT {pattern.Id}", errors);
+        if (ReferencesClear(pattern.Instructions, symbols, patterns, new HashSet<ushort>(), new HashSet<ushort> { pattern.Id }))
+            errors.Add($"PATT {pattern.Id} reaches CLEAR through a resource reference; CLEAR is prohibited in patterns.");
+    }
+
+    private static bool ReferencesClear(IReadOnlyList<SicInstruction> instructions,
+        IReadOnlyDictionary<ushort, SicSymbol> symbols, IReadOnlyDictionary<ushort, SicPattern> patterns,
+        HashSet<ushort> visitedSymbols, HashSet<ushort> visitedPatterns)
+    {
+        foreach (SicInstruction instruction in instructions)
+        {
+            if (instruction.Opcode == SicOpcode.Clear) return true;
+            if (instruction.Payload is DrawSymbolPayload drawSymbol
+                && symbols.TryGetValue(drawSymbol.SymbolId, out SicSymbol? symbol)
+                && visitedSymbols.Add(symbol.Id)
+                && ReferencesClear(symbol.Instructions, symbols, patterns, visitedSymbols, visitedPatterns)) return true;
+            if (instruction.Payload is DrawPatternPayload drawPattern
+                && patterns.TryGetValue(drawPattern.PatternId, out SicPattern? pattern)
+                && visitedPatterns.Add(pattern.Id)
+                && ReferencesClear(pattern.Instructions, symbols, patterns, visitedSymbols, visitedPatterns)) return true;
+        }
+        return false;
+    }
+
+    private static void ValidateStream(IReadOnlyList<SicInstruction> instructions, IReadOnlyDictionary<ushort, SicSymbol> symbols,
+        IReadOnlyDictionary<ushort, SicPattern> patterns, bool requireEnd, bool isPattern, string context, List<string> errors)
     {
         if (requireEnd && instructions.Count == 0)
         {
@@ -90,7 +126,8 @@ public sealed class SicProgramValidator
                 errors.Add($"POP_STATE has no matching PUSH_STATE in {context}.");
                 stackDepth = 0;
             }
-            ValidatePayload(instruction, symbols, context, errors);
+            if (isPattern && instruction.Opcode == SicOpcode.Clear) errors.Add($"CLEAR is prohibited in {context}.");
+            ValidatePayload(instruction, symbols, patterns, context, errors);
         }
         if (stackDepth != 0) errors.Add($"{context} has {stackDepth} unmatched PUSH_STATE instruction(s).");
         if (requireEnd && endCount != 1) errors.Add($"{context} must contain exactly one END instruction.");
@@ -100,10 +137,11 @@ public sealed class SicProgramValidator
     private static bool IsSupportedOpcode(SicOpcode opcode) => opcode is
         SicOpcode.End or SicOpcode.Clear or SicOpcode.FillRect or SicOpcode.FillRoundRect or
         SicOpcode.FillCircle or SicOpcode.FillPolygon or SicOpcode.FillLinearGradient or
-        SicOpcode.DrawSymbol or SicOpcode.PushState or SicOpcode.PopState or
+        SicOpcode.DrawPattern or SicOpcode.DrawSymbol or SicOpcode.PushState or SicOpcode.PopState or
         SicOpcode.Translate or SicOpcode.Scale or SicOpcode.SetClipRect;
 
-    private static void ValidatePayload(SicInstruction instruction, IReadOnlyDictionary<ushort, SicSymbol> symbols, string context, List<string> errors)
+    private static void ValidatePayload(SicInstruction instruction, IReadOnlyDictionary<ushort, SicSymbol> symbols,
+        IReadOnlyDictionary<ushort, SicPattern> patterns, string context, List<string> errors)
     {
         switch (instruction.Opcode)
         {
@@ -145,6 +183,14 @@ public sealed class SicProgramValidator
             case SicOpcode.DrawSymbol:
                 if (instruction.Payload is not DrawSymbolPayload draw) errors.Add("DRAW_SYMBOL payload is invalid.");
                 else if (!symbols.ContainsKey(draw.SymbolId)) errors.Add($"DRAW_SYMBOL references missing symbol {draw.SymbolId}.");
+                break;
+            case SicOpcode.DrawPattern:
+                if (instruction.Payload is not DrawPatternPayload pattern) errors.Add("DRAW_PATTERN payload is invalid.");
+                else
+                {
+                    ValidateRect(pattern.X, pattern.Y, pattern.Width, pattern.Height, "DRAW_PATTERN", errors);
+                    if (!patterns.ContainsKey(pattern.PatternId)) errors.Add($"DRAW_PATTERN references missing pattern {pattern.PatternId}.");
+                }
                 break;
             case SicOpcode.Translate:
                 if (instruction.Payload is not TranslatePayload translate || !Finite(translate.DeltaX, translate.DeltaY)) errors.Add("TRANSLATE requires finite deltas.");
@@ -215,8 +261,12 @@ public sealed class SicProgramValidator
     }
 
     private static SymbolTraversalFrame CreateFrame(ushort id, SicSymbol symbol) =>
-        new(id, symbol.Instructions.Select(instruction => instruction.Payload).OfType<DrawSymbolPayload>()
-            .Select(payload => payload.SymbolId).ToArray());
+        new(id, symbol.Instructions.Select(instruction => instruction.Payload)
+            .Select(payload => payload switch
+            {
+                DrawSymbolPayload draw => (ushort?)draw.SymbolId,
+                _ => null
+            }).Where(symbolId => symbolId.HasValue).Select(symbolId => symbolId!.Value).ToArray());
 
     private enum VisitState { Unvisited, Active, Complete }
 

@@ -27,6 +27,7 @@ public sealed class SicBinaryLoader
         string? metadata = null;
         byte[]? codePayload = null;
         Dictionary<ushort, SicSymbol> symbols = new();
+        Dictionary<ushort, SicPattern> patterns = new();
         IReadOnlyList<SicColor>? palette = null;
         int chunkCount = 0;
 
@@ -59,6 +60,14 @@ public sealed class SicBinaryLoader
                     if (symbols.Count > SicConstants.MaximumSymbols)
                         throw new SicFormatException("Symbol count exceeds the operational limit.");
                     break;
+                case "PATT":
+                    if (codePayload is not null) throw new SicFormatException("PATT must appear before CODE.");
+                    bool patternUsesPalette = (header.GlobalFlags & SicConstants.GlobalFlagUsesPalette) != 0;
+                    if (patternUsesPalette && palette is null) throw new SicFormatException("PLTE must appear before palette-dependent PATT chunks.");
+                    SicPattern pattern = ParsePattern(chunk.Payload, header, palette ?? Array.Empty<SicColor>());
+                    if (!patterns.TryAdd(pattern.Id, pattern)) throw new SicFormatException($"Duplicate pattern id {pattern.Id}.");
+                    if (patterns.Count > SicConstants.MaximumPatterns) throw new SicFormatException("Pattern count exceeds the operational limit.");
+                    break;
                 case "CODE":
                     if (codePayload is not null)
                     {
@@ -67,7 +76,7 @@ public sealed class SicBinaryLoader
                     codePayload = chunk.Payload;
                     break;
                 case "PLTE":
-                    if (codePayload is not null || symbols.Count != 0) throw new SicFormatException("PLTE must precede SYMB and CODE.");
+                    if (codePayload is not null || symbols.Count != 0 || patterns.Count != 0) throw new SicFormatException("PLTE must precede resources and CODE.");
                     if (palette is not null)
                     {
                         throw new SicFormatException("Multiple PLTE chunks are not allowed.");
@@ -96,7 +105,7 @@ public sealed class SicBinaryLoader
 
         IReadOnlyList<SicColor> resolvedPalette = palette ?? Array.Empty<SicColor>();
         List<SicInstruction> instructions = ParseInstructionStream(codePayload, usesPalette, resolvedPalette, allowEnd: true);
-        return new SicProgram(header, instructions, metadata, symbols, resolvedPalette);
+        return new SicProgram(header, instructions, metadata, symbols, resolvedPalette, patterns);
     }
 
     public SicProgram Load(byte[] bytes)
@@ -130,7 +139,7 @@ public sealed class SicBinaryLoader
             || header.CanvasWidth > SicConstants.MaximumCanvasDimension || header.CanvasHeight > SicConstants.MaximumCanvasDimension
             || (ulong)header.CanvasWidth * header.CanvasHeight > SicConstants.MaximumCanvasPixels)
             throw new SicFormatException("Canvas dimensions exceed the operational limits.");
-        uint flags = SicConstants.GlobalFlagUsesAlpha | SicConstants.GlobalFlagUsesPalette | SicConstants.GlobalFlagHasSymbols;
+        uint flags = SicConstants.GlobalFlagUsesAlpha | SicConstants.GlobalFlagUsesPalette | SicConstants.GlobalFlagHasSymbols | SicConstants.GlobalFlagHasPatterns;
         if ((header.GlobalFlags & ~flags) != 0) throw new SicFormatException("Header contains unsupported global flags.");
     }
 
@@ -208,6 +217,18 @@ public sealed class SicBinaryLoader
         return new SicSymbol(id, x, y, width, height, instructions);
     }
 
+    private static SicPattern ParsePattern(byte[] payload, SicHeader header, IReadOnlyList<SicColor> palette)
+    {
+        if (payload.Length < 16) throw new SicFormatException("PATT payload is shorter than its 16-byte header.");
+        ushort id = BinaryPrimitives.ReadUInt16LittleEndian(payload);
+        if (BinaryPrimitives.ReadUInt16LittleEndian(payload.AsSpan(2, 2)) != 0) throw new SicFormatException("PATT LocalFlags must be zero in v0.1.");
+        float width = ReadSingle(payload, 4), height = ReadSingle(payload, 8);
+        uint streamLength = BinaryPrimitives.ReadUInt32LittleEndian(payload.AsSpan(12, 4));
+        if (streamLength != payload.Length - 16) throw new SicFormatException("PATT StreamLength does not match its payload.");
+        bool usesPalette = (header.GlobalFlags & SicConstants.GlobalFlagUsesPalette) != 0;
+        return new(id, width, height, ParseInstructionStream(payload[16..], usesPalette, palette, allowEnd: false));
+    }
+
     private static List<SicInstruction> ParseInstructionStream(byte[] bytes, bool usesPalette, IReadOnlyList<SicColor> palette, bool allowEnd)
     {
         int offset = 0;
@@ -265,6 +286,7 @@ public sealed class SicBinaryLoader
             SicOpcode.FillCircle => ParseFillCircle(payload, usesPalette, palette),
             SicOpcode.FillPolygon => ParseFillPolygon(payload, usesPalette, palette),
             SicOpcode.FillLinearGradient => ParseLinearGradient(payload, usesPalette, palette),
+            SicOpcode.DrawPattern => ParseDrawPattern(payload),
             SicOpcode.DrawSymbol => ParseDrawSymbol(payload),
             SicOpcode.PushState => ParseEmpty(payload, PushStatePayload.Instance, "PUSH_STATE"),
             SicOpcode.PopState => ParseEmpty(payload, PopStatePayload.Instance, "POP_STATE"),
@@ -273,6 +295,14 @@ public sealed class SicBinaryLoader
             SicOpcode.SetClipRect => ParseClip(payload),
             _ => new RawPayload(payload)
         };
+    }
+
+    private static DrawPatternPayload ParseDrawPattern(byte[] p)
+    {
+        RequireLength(p, 20, "DRAW_PATTERN");
+        if (BinaryPrimitives.ReadUInt16LittleEndian(p.AsSpan(2, 2)) != 0)
+            throw new SicFormatException("DRAW_PATTERN reserved field must be zero.");
+        return new(BinaryPrimitives.ReadUInt16LittleEndian(p), ReadSingle(p, 4), ReadSingle(p, 8), ReadSingle(p, 12), ReadSingle(p, 16));
     }
 
     private static T ParseEmpty<T>(byte[] payload, T value, string name) where T : ISicInstructionPayload
