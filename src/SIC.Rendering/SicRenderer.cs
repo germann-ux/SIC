@@ -84,6 +84,21 @@ public sealed class SicRenderer
                     if (!context.Symbols.TryGetValue(draw.SymbolId, out SicSymbol? symbol)) throw new InvalidOperationException($"Symbol {draw.SymbolId} does not exist.");
                     Execute(symbol.Instructions, context, symbolDepth + 1);
                     break;
+                case DrawPatternPayload pattern:
+                    if (!context.Symbols.TryGetValue(pattern.SymbolId, out SicSymbol? tile)) throw new InvalidOperationException($"Symbol {pattern.SymbolId} does not exist.");
+                    if (tile.BoundsWidth <= 0 || tile.BoundsHeight <= 0) throw new InvalidOperationException("Pattern symbol bounds must be positive.");
+                    GraphicsState patternState = context.State;
+                    float endX = pattern.X + pattern.Width, endY = pattern.Y + pattern.Height;
+                    context.PatternClips.Push(TransformRectangle(pattern.X, pattern.Y, pattern.Width, pattern.Height, patternState.Transform));
+                    for (float y = pattern.Y; y < endY; y += tile.BoundsHeight)
+                        for (float x = pattern.X; x < endX; x += tile.BoundsWidth)
+                        {
+                            context.State = patternState with { Transform = patternState.Transform * Matrix3x2.CreateTranslation(x - tile.BoundsX, y - tile.BoundsY) };
+                            Execute(tile.Instructions, context, symbolDepth + 1);
+                        }
+                    context.PatternClips.Pop();
+                    context.State = patternState;
+                    break;
             }
         }
     }
@@ -133,6 +148,7 @@ public sealed class SicRenderer
                 float deviceX = px + 0.5f;
                 float deviceY = py + 0.5f;
                 if (context.State.Clip is not null && !InPolygon(deviceX, deviceY, context.State.Clip)) continue;
+                if (context.PatternClips.Any(clip => !InPolygon(deviceX, deviceY, clip))) continue;
                 Vector2 local = Vector2.Transform(new Vector2(deviceX, deviceY), inverse);
                 if (contains(local.X, local.Y)) context.Image.BlendPixel(px, py, colorAt(local.X, local.Y));
             }
@@ -179,6 +195,7 @@ public sealed class SicRenderer
         public SicImage Image { get; } = image;
         public IReadOnlyDictionary<ushort, SicSymbol> Symbols { get; } = symbols;
         public Stack<GraphicsState> Stack { get; } = new();
+        public Stack<IReadOnlyList<SicPoint>> PatternClips { get; } = new();
         public GraphicsState State { get; set; } = new(Matrix3x2.Identity, null);
         public int ExecutedInstructions { get; set; }
         public int MaximumExecutedInstructions { get; } = maximumExecutedInstructions;

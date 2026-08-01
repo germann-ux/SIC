@@ -100,7 +100,7 @@ public sealed class SicProgramValidator
     private static bool IsSupportedOpcode(SicOpcode opcode) => opcode is
         SicOpcode.End or SicOpcode.Clear or SicOpcode.FillRect or SicOpcode.FillRoundRect or
         SicOpcode.FillCircle or SicOpcode.FillPolygon or SicOpcode.FillLinearGradient or
-        SicOpcode.DrawSymbol or SicOpcode.PushState or SicOpcode.PopState or
+        SicOpcode.DrawPattern or SicOpcode.DrawSymbol or SicOpcode.PushState or SicOpcode.PopState or
         SicOpcode.Translate or SicOpcode.Scale or SicOpcode.SetClipRect;
 
     private static void ValidatePayload(SicInstruction instruction, IReadOnlyDictionary<ushort, SicSymbol> symbols, string context, List<string> errors)
@@ -145,6 +145,15 @@ public sealed class SicProgramValidator
             case SicOpcode.DrawSymbol:
                 if (instruction.Payload is not DrawSymbolPayload draw) errors.Add("DRAW_SYMBOL payload is invalid.");
                 else if (!symbols.ContainsKey(draw.SymbolId)) errors.Add($"DRAW_SYMBOL references missing symbol {draw.SymbolId}.");
+                break;
+            case SicOpcode.DrawPattern:
+                if (instruction.Payload is not DrawPatternPayload pattern) errors.Add("DRAW_PATTERN payload is invalid.");
+                else
+                {
+                    ValidateRect(pattern.X, pattern.Y, pattern.Width, pattern.Height, "DRAW_PATTERN", errors);
+                    if (!symbols.TryGetValue(pattern.SymbolId, out SicSymbol? tile)) errors.Add($"DRAW_PATTERN references missing symbol {pattern.SymbolId}.");
+                    else if (tile.BoundsWidth <= 0 || tile.BoundsHeight <= 0) errors.Add("DRAW_PATTERN requires a symbol with positive bounds.");
+                }
                 break;
             case SicOpcode.Translate:
                 if (instruction.Payload is not TranslatePayload translate || !Finite(translate.DeltaX, translate.DeltaY)) errors.Add("TRANSLATE requires finite deltas.");
@@ -215,8 +224,13 @@ public sealed class SicProgramValidator
     }
 
     private static SymbolTraversalFrame CreateFrame(ushort id, SicSymbol symbol) =>
-        new(id, symbol.Instructions.Select(instruction => instruction.Payload).OfType<DrawSymbolPayload>()
-            .Select(payload => payload.SymbolId).ToArray());
+        new(id, symbol.Instructions.Select(instruction => instruction.Payload)
+            .Select(payload => payload switch
+            {
+                DrawSymbolPayload draw => (ushort?)draw.SymbolId,
+                DrawPatternPayload pattern => pattern.SymbolId,
+                _ => null
+            }).Where(symbolId => symbolId.HasValue).Select(symbolId => symbolId!.Value).ToArray());
 
     private enum VisitState { Unvisited, Active, Complete }
 

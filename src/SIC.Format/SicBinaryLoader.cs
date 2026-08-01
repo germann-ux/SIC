@@ -265,6 +265,7 @@ public sealed class SicBinaryLoader
             SicOpcode.FillCircle => ParseFillCircle(payload, usesPalette, palette),
             SicOpcode.FillPolygon => ParseFillPolygon(payload, usesPalette, palette),
             SicOpcode.FillLinearGradient => ParseLinearGradient(payload, usesPalette, palette),
+            SicOpcode.DrawPattern => ParseDrawPattern(payload),
             SicOpcode.DrawSymbol => ParseDrawSymbol(payload),
             SicOpcode.PushState => ParseEmpty(payload, PushStatePayload.Instance, "PUSH_STATE"),
             SicOpcode.PopState => ParseEmpty(payload, PopStatePayload.Instance, "POP_STATE"),
@@ -273,6 +274,14 @@ public sealed class SicBinaryLoader
             SicOpcode.SetClipRect => ParseClip(payload),
             _ => new RawPayload(payload)
         };
+    }
+
+    private static DrawPatternPayload ParseDrawPattern(byte[] p)
+    {
+        RequireLength(p, 20, "DRAW_PATTERN");
+        if (BinaryPrimitives.ReadUInt16LittleEndian(p.AsSpan(2, 2)) != 0)
+            throw new SicFormatException("DRAW_PATTERN reserved field must be zero.");
+        return new(BinaryPrimitives.ReadUInt16LittleEndian(p), ReadSingle(p, 4), ReadSingle(p, 8), ReadSingle(p, 12), ReadSingle(p, 16));
     }
 
     private static T ParseEmpty<T>(byte[] payload, T value, string name) where T : ISicInstructionPayload

@@ -167,9 +167,14 @@ public class HardeningAndToolingTests
 
         SicCompilationResult compilation = new SicPngCompiler().Compile(Png(16, 16, colors), requireSmallerThanSource: false);
 
-        Assert.Equal("periodic-symbol", compilation.Strategy);
+        Assert.Equal("tiled-pattern", compilation.Strategy);
+        Assert.Equal(3, compilation.InstructionCount);
         Assert.Single(compilation.Program!.SymbolTable);
-        Assert.Contains(compilation.Candidates, candidate => candidate.Strategy == "periodic-symbol" && candidate.Exact);
+        Assert.Contains(compilation.Candidates, candidate => candidate.Strategy == "tiled-pattern" && candidate.Exact);
+        SicProgram loaded = new SicBinaryLoader().Load(compilation.SerializedBytes!);
+        Assert.IsType<DrawPatternPayload>(loaded.Instructions[1].Payload);
+        Assert.Equal(colors.SelectMany(c => new[] { c.Red, c.Green, c.Blue, c.Alpha }),
+            new SicRenderer().Render(16, 16, loaded.Instructions, loaded.SymbolTable).Pixels.ToArray());
     }
 
     [Fact]

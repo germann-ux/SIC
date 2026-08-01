@@ -93,6 +93,7 @@ public sealed class SicBinarySerializer
             FillCirclePayload value => FloatsAndColors([value.CenterX, value.CenterY, value.Radius], [value.Color], program),
             FillPolygonPayload value => Polygon(value, program),
             FillLinearGradientPayload value => FloatsAndColors([value.RegionX, value.RegionY, value.RegionWidth, value.RegionHeight, value.X0, value.Y0, value.X1, value.Y1], [value.Color0, value.Color1], program),
+            DrawPatternPayload value => DrawPattern(value),
             DrawSymbolPayload value => DrawSymbol(value),
             TranslatePayload value => Floats([value.DeltaX, value.DeltaY]),
             ScalePayload value => Floats([value.ScaleX, value.ScaleY]),
@@ -118,6 +119,15 @@ public sealed class SicBinarySerializer
     private static byte[] DrawSymbol(DrawSymbolPayload value)
     {
         byte[] bytes = new byte[4]; BinaryPrimitives.WriteUInt16LittleEndian(bytes, value.SymbolId); return bytes;
+    }
+
+    private static byte[] DrawPattern(DrawPatternPayload value)
+    {
+        byte[] bytes = new byte[20];
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes, value.SymbolId);
+        WriteSingle(bytes, 4, value.X); WriteSingle(bytes, 8, value.Y);
+        WriteSingle(bytes, 12, value.Width); WriteSingle(bytes, 16, value.Height);
+        return bytes;
     }
 
     private static byte[] FloatsAndColors(float[] values, SicColor[] colors, SicProgram program) =>

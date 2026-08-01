@@ -20,8 +20,8 @@ public sealed class SicPngCompiler
         Evaluate("merged-rectangles", BuildRectangleProgram(image), image, exactCandidates, reports);
         SicProgram? gradient = BuildGradientProgram(image);
         if (gradient is not null) Evaluate("linear-gradient", gradient, image, exactCandidates, reports);
-        SicProgram? symbols = BuildPeriodicSymbolProgram(image);
-        if (symbols is not null) Evaluate("periodic-symbol", symbols, image, exactCandidates, reports);
+        SicProgram? symbols = BuildPatternProgram(image);
+        if (symbols is not null) Evaluate("tiled-pattern", symbols, image, exactCandidates, reports);
 
         MaterializedCandidate best = exactCandidates.MinBy(candidate => candidate.Bytes.Length)
             ?? throw new InvalidOperationException("No exact SIC candidate could be generated within the active profile.");
@@ -144,27 +144,24 @@ public sealed class SicPngCompiler
         return new(Header(image.Width, image.Height, false), vertical);
     }
 
-    private static SicProgram? BuildPeriodicSymbolProgram(SicImage image)
+    private static SicProgram? BuildPatternProgram(SicImage image)
     {
         (int tileWidth, int tileHeight) = FindPeriod(image);
         int instances = ((int)image.Width / tileWidth) * ((int)image.Height / tileHeight);
-        if (instances is < 4 or > 4_096) return null;
+        if (instances < 4) return null;
         byte[] tile = new byte[tileWidth * tileHeight * 4];
         for (int y = 0; y < tileHeight; y++)
             image.Pixels.Slice(y * (int)image.Width * 4, tileWidth * 4).CopyTo(tile.AsSpan(y * tileWidth * 4));
         List<SicInstruction> symbolInstructions = BuildMergedRectangles(tile, tileWidth, tileHeight, skippedColor: null)
             .Select(payload => new SicInstruction(SicOpcode.FillRect, payload)).ToList();
+        if ((long)instances * Math.Max(1, symbolInstructions.Count) + 3 > SicConstants.MaximumExecutedInstructions) return null;
         SicSymbol symbol = new(1, 0, 0, tileWidth, tileHeight, symbolInstructions);
-        List<SicInstruction> main = [new(SicOpcode.Clear, new ClearPayload(Transparent))];
-        for (int y = 0; y < image.Height; y += tileHeight)
-            for (int x = 0; x < image.Width; x += tileWidth)
-            {
-                main.Add(new(SicOpcode.PushState, PushStatePayload.Instance));
-                main.Add(new(SicOpcode.Translate, new TranslatePayload(x, y)));
-                main.Add(new(SicOpcode.DrawSymbol, new DrawSymbolPayload(1)));
-                main.Add(new(SicOpcode.PopState, PopStatePayload.Instance));
-            }
-        main.Add(new(SicOpcode.End, EndPayload.Instance));
+        List<SicInstruction> main =
+        [
+            new(SicOpcode.Clear, new ClearPayload(Transparent)),
+            new(SicOpcode.DrawPattern, new DrawPatternPayload(1, 0, 0, image.Width, image.Height)),
+            new(SicOpcode.End, EndPayload.Instance)
+        ];
         EnsureInstructionLimit(main.Count);
         return new(Header(image.Width, image.Height, true), main,
             Symbols: new Dictionary<ushort, SicSymbol> { [1] = symbol });
