@@ -6,3 +6,4 @@ TestResults/
 *.suo
 *.log
 *.cache
+.codebase-memory/
