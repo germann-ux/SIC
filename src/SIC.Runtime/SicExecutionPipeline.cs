@@ -45,6 +45,6 @@ public sealed class SicExecutionPipeline
             }
         }
 
-        return _renderer.Render(program.Header.CanvasWidth, program.Header.CanvasHeight, executableInstructions);
+        return _renderer.Render(program.Header.CanvasWidth, program.Header.CanvasHeight, executableInstructions, program.SymbolTable);
     }
 }

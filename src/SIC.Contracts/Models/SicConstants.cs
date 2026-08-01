@@ -10,4 +10,5 @@ public static class SicConstants
 
     public const uint GlobalFlagUsesAlpha = 1u << 0;
     public const uint GlobalFlagUsesPalette = 1u << 1;
+    public const uint GlobalFlagHasSymbols = 1u << 2;
 }
