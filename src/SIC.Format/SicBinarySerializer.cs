@@ -86,13 +86,14 @@ public sealed class SicBinarySerializer
     private static byte[] WriteInstructionStream(IReadOnlyList<SicInstruction> instructions, SicProgram program, bool allowEnd)
     {
         using MemoryStream output = new();
+        Span<byte> length = stackalloc byte[2];
         foreach (SicInstruction instruction in instructions)
         {
             if (!allowEnd && instruction.Opcode == SicOpcode.End) throw new SicFormatException("END cannot be serialized inside SYMB.");
             byte[] payload = WritePayload(instruction, program);
             if (payload.Length > ushort.MaxValue) throw new SicFormatException($"{instruction.Opcode} payload exceeds u16 length.");
             output.WriteByte((byte)instruction.Opcode); output.WriteByte(0);
-            Span<byte> length = stackalloc byte[2]; BinaryPrimitives.WriteUInt16LittleEndian(length, (ushort)payload.Length); output.Write(length); output.Write(payload);
+            BinaryPrimitives.WriteUInt16LittleEndian(length, (ushort)payload.Length); output.Write(length); output.Write(payload);
         }
         return output.ToArray();
     }

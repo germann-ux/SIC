@@ -55,7 +55,7 @@ public sealed class SicPngCompiler
             .Select(payload => new SicInstruction(SicOpcode.FillRect, payload)));
         instructions.Add(new(SicOpcode.End, EndPayload.Instance));
         EnsureInstructionLimit(instructions.Count);
-        return new(Header(image.Width, image.Height, hasSymbols: false), instructions);
+        return new(Header(image.Width, image.Height, hasPatterns: false), instructions);
     }
 
     private static SicColor ChooseBackground(SicImage image)

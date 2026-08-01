@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><IsPackable>false</IsPackable><LangVersion>latest</LangVersion></PropertyGroup>
-  <ItemGroup><ProjectReference Include="..\SIC.Rendering\SIC.Rendering.csproj" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SIC.Compiler\SIC.Compiler.csproj" />
+    <ProjectReference Include="..\SIC.Rendering\SIC.Rendering.csproj" />
+  </ItemGroup>
 </Project>
