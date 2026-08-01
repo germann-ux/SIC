@@ -10,6 +10,9 @@ public sealed class SicImage
     public SicImage(uint width, uint height)
     {
         if (width == 0 || height == 0) throw new ArgumentOutOfRangeException(nameof(width), "Image dimensions must be greater than zero.");
+        if (width > SicConstants.MaximumCanvasDimension || height > SicConstants.MaximumCanvasDimension
+            || (ulong)width * height > SicConstants.MaximumCanvasPixels)
+            throw new ArgumentOutOfRangeException(nameof(width), "Image dimensions exceed SIC operational limits.");
         Width = width;
         Height = height;
         _pixels = new byte[checked((int)(width * height * 4))];

@@ -4,8 +4,13 @@ public sealed record SicProgram(
     SicHeader Header,
     IReadOnlyList<SicInstruction> Instructions,
     string? MetadataJson = null,
-    IReadOnlyDictionary<ushort, SicSymbol>? Symbols = null)
+    IReadOnlyDictionary<ushort, SicSymbol>? Symbols = null,
+    IReadOnlyList<SicColor>? Palette = null)
 {
-    public IReadOnlyDictionary<ushort, SicSymbol> SymbolTable { get; } =
-        Symbols ?? new Dictionary<ushort, SicSymbol>();
+    private static readonly IReadOnlyDictionary<ushort, SicSymbol> EmptySymbols =
+        new Dictionary<ushort, SicSymbol>();
+
+    public IReadOnlyDictionary<ushort, SicSymbol> SymbolTable => Symbols ?? EmptySymbols;
+
+    public IReadOnlyList<SicColor> ColorPalette => Palette ?? Array.Empty<SicColor>();
 }

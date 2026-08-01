@@ -11,6 +11,7 @@ public sealed class SicProgramValidator
         ArgumentNullException.ThrowIfNull(program);
         List<string> errors = new();
         ValidateHeader(program.Header, errors);
+        ValidateResources(program, errors);
         ValidateStream(program.Instructions, program.SymbolTable, requireEnd: true, "CODE", errors);
 
         foreach (SicSymbol symbol in program.SymbolTable.Values)
@@ -28,11 +29,24 @@ public sealed class SicProgramValidator
         if (h.Endianness != SicConstants.EndiannessLittle) errors.Add("Only little-endian files are supported.");
         if (h.HeaderSize != SicConstants.HeaderSize) errors.Add("HeaderSize must be 24 bytes in v0.1.");
         if (h.CanvasWidth == 0 || h.CanvasHeight == 0) errors.Add("Canvas dimensions must be greater than zero.");
+        if (h.CanvasWidth > SicConstants.MaximumCanvasDimension || h.CanvasHeight > SicConstants.MaximumCanvasDimension
+            || (ulong)h.CanvasWidth * h.CanvasHeight > SicConstants.MaximumCanvasPixels)
+            errors.Add("Canvas dimensions exceed the minimal profile operational limits.");
         if (h.Reserved != 0) errors.Add("Header reserved field must be zero.");
 
         uint supported = SicConstants.GlobalFlagUsesAlpha | SicConstants.GlobalFlagUsesPalette | SicConstants.GlobalFlagHasSymbols;
         if ((h.GlobalFlags & ~supported) != 0) errors.Add("GlobalFlags contains unsupported bits for the minimal profile.");
-        if ((h.GlobalFlags & SicConstants.GlobalFlagUsesPalette) != 0) errors.Add("Palette colors are not implemented by this minimal profile runtime.");
+    }
+
+    private static void ValidateResources(SicProgram program, List<string> errors)
+    {
+        if (program.SymbolTable.Count > SicConstants.MaximumSymbols) errors.Add("Symbol count exceeds the operational limit.");
+        bool usesPalette = (program.Header.GlobalFlags & SicConstants.GlobalFlagUsesPalette) != 0;
+        if (usesPalette && program.ColorPalette.Count == 0) errors.Add("USES_PALETTE requires a non-empty materialized palette.");
+        if (!usesPalette && program.ColorPalette.Count != 0) errors.Add("A materialized palette requires USES_PALETTE.");
+        if (program.ColorPalette.Count > SicConstants.MaximumPaletteColors) errors.Add("Palette count exceeds the operational limit.");
+        bool hasSymbols = (program.Header.GlobalFlags & SicConstants.GlobalFlagHasSymbols) != 0;
+        if (hasSymbols != (program.SymbolTable.Count != 0)) errors.Add("HAS_SYMBOLS does not match the materialized symbol table.");
     }
 
     private static void ValidateSymbol(SicSymbol symbol, IReadOnlyDictionary<ushort, SicSymbol> symbols, List<string> errors)
@@ -54,6 +68,8 @@ public sealed class SicProgramValidator
 
         int endCount = 0;
         int stackDepth = 0;
+        if (instructions.Count > SicConstants.MaximumInstructionsPerStream)
+            errors.Add($"{context} exceeds the instruction limit.");
         foreach ((SicInstruction instruction, int index) in instructions.Select((value, index) => (value, index)))
         {
             if (!IsSupportedOpcode(instruction.Opcode))
@@ -67,7 +83,8 @@ public sealed class SicProgramValidator
                 if (!requireEnd) errors.Add($"END is prohibited in {context}.");
                 if (index != instructions.Count - 1) errors.Add($"END must be the last logical instruction in {context}.");
             }
-            if (instruction.Opcode == SicOpcode.PushState) stackDepth++;
+            if (instruction.Opcode == SicOpcode.PushState && ++stackDepth > SicConstants.MaximumStateDepth)
+                errors.Add($"{context} exceeds the state stack depth limit.");
             if (instruction.Opcode == SicOpcode.PopState && --stackDepth < 0)
             {
                 errors.Add($"POP_STATE has no matching PUSH_STATE in {context}.");

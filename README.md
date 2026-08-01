@@ -1,22 +1,46 @@
 # SIC
 
-Repositorio de trabajo para SIC (Sucesión Image Codec).
+Repositorio de trabajo para SIC (Sucesión Image Codec), un formato gráfico declarativo que reconstruye imágenes mediante una secuencia finita y acotada de instrucciones.
 
-## Estructura inicial
+## Estado implementado
 
-- `Docs/`: documentación v0.1 y futuras versiones.
-- `src/`: capas de implementación.
-- `tests/`: pruebas por capa.
+El pipeline operativo separa lectura binaria, materialización/normalización, validación y ejecución. Actualmente incluye:
 
-## Estado
+- perfil de render mínimo: `CLEAR`, rectángulos, rectángulos redondeados, círculos, polígonos y gradiente lineal;
+- estado gráfico, traslación, escala, clipping transformado y símbolos `SYMB`/`DRAW_SYMBOL`;
+- colores RGBA8 directos o paleta `PLTE`, resueltos antes del runtime;
+- composición alfa `source-over` y exportación PPM;
+- parser defensivo con CRC32, chunks críticos, campos reservados, `END` estricto y límites de chunks/payloads/instrucciones;
+- límites operativos de canvas, recursos, pila, llamadas a símbolos e instrucciones ejecutadas;
+- serializer binario del perfil mínimo;
+- compilador PNG → SIC exacto por runs para PNG de 8 bits no entrelazados en gris, RGB o RGBA;
+- selector explicable entre SIC, PNG y WebP;
+- benchmark reproducible de tamaño, compilación y render, con baseline WebP opcional;
+- CLI para generar muestras, renderizar, compilar, seleccionar y medir.
 
-La implementación incluye un pipeline funcional para cargar, validar y renderizar el perfil mínimo documentado. Actualmente soporta:
+## CLI
 
-- primitivas `CLEAR`, `FILL_RECT`, `FILL_ROUND_RECT`, `FILL_CIRCLE`, `FILL_POLYGON` y `FILL_LINEAR_GRADIENT`;
-- estado gráfico mediante `PUSH_STATE` y `POP_STATE`;
-- transformaciones `TRANSLATE` y `SCALE`;
-- clipping rectangular mediante `SET_CLIP_RECT`;
-- símbolos reutilizables mediante chunks `SYMB` y `DRAW_SYMBOL`;
-- composición alfa `source-over` y exportación raster a PPM.
+```text
+sic sample output.sic
+sic render input.sic output.ppm
+sic compile input.png output.sic
+sic select input.png
+sic benchmark input.png [baseline.webp]
+```
 
-El compilador PNG → SIC, el selector de formato y las instrucciones fuera del perfil mínimo siguen reservados para etapas posteriores.
+## Estructura
+
+- `Docs/V0.1/`: especificaciones normativas y documentos de diseño. La ISA canónica es `SIC_ISA_v0.1.md`.
+- `src/SIC.Contracts/`: contrato público tipado.
+- `src/SIC.Format/`: parser, CRC32 y serializer `.sic`.
+- `src/SIC.Validation/`: validación semántica y de recursos.
+- `src/SIC.Runtime/`: normalización y pipeline de ejecución.
+- `src/SIC.Rendering/`: rasterización y composición.
+- `src/SIC.Compiler/`: decoder/compilador PNG.
+- `src/SIC.Selection/`: recomendación de formato.
+- `src/SIC.Benchmarking/`: protocolo programático reproducible.
+- `tests/`: pruebas por capa e integración.
+
+## Límites actuales
+
+El compilador PNG inicial prioriza exactitud y trazabilidad sobre optimización geométrica avanzada. `PATT`, ruido, gradiente radial, rotación y contornos pertenecen a extensiones posteriores al perfil mínimo. El benchmark acepta un WebP pre-codificado para evitar fijar implícitamente un encoder, versión o política de calidad no comparable.

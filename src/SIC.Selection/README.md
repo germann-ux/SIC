@@ -1,5 +1,3 @@
 # SIC.Selection
 
-Reserved for format selection logic between SIC, PNG, and WebP.
-
-No implementation is added yet.
+Selector determinista SIC/PNG/WebP basado en repetición horizontal, variación local y diversidad de color. Devuelve la decisión, las features medidas, un score estructural y una explicación trazable.

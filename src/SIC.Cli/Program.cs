@@ -1,5 +1,8 @@
 using System.Buffers.Binary;
 using SIC.Runtime;
+using SIC.Compiler;
+using SIC.Selection;
+using SIC.Benchmarking;
 
 if (args.Length == 0)
 {
@@ -17,6 +20,12 @@ try
             return RunSample(args);
         case "render":
             return RunRender(args);
+        case "compile":
+            return RunCompile(args);
+        case "select":
+            return RunSelect(args);
+        case "benchmark":
+            return RunBenchmark(args);
         case "help":
         case "--help":
         case "-h":
@@ -76,6 +85,35 @@ static int RunRender(string[] args)
     return 0;
 }
 
+static int RunCompile(string[] args)
+{
+    if (args.Length != 3) { Console.Error.WriteLine("Usage: sic compile <input.png> <output.sic>"); return 1; }
+    byte[] source = File.ReadAllBytes(args[1]);
+    SicCompilationResult result = new SicPngCompiler().Compile(source, requireSmallerThanSource: false);
+    if (!result.Accepted || result.SerializedBytes is null) { Console.Error.WriteLine(result.Reason); return 2; }
+    File.WriteAllBytes(args[2], result.SerializedBytes);
+    Console.WriteLine($"Compiled {result.InstructionCount} instructions to {result.SerializedBytes.Length} bytes.");
+    return 0;
+}
+
+static int RunSelect(string[] args)
+{
+    if (args.Length != 2) { Console.Error.WriteLine("Usage: sic select <input.png>"); return 1; }
+    var image = new SicPngDecoder().Decode(File.ReadAllBytes(args[1]));
+    SicFormatDecision decision = new SicFormatSelector().Select(image);
+    Console.WriteLine($"{decision.Choice}: score={decision.StructuralScore:F3}; {decision.Reason}");
+    return 0;
+}
+
+static int RunBenchmark(string[] args)
+{
+    if (args.Length is < 2 or > 3) { Console.Error.WriteLine("Usage: sic benchmark <input.png> [baseline.webp]"); return 1; }
+    byte[] png = File.ReadAllBytes(args[1]); byte[]? webP = args.Length == 3 ? File.ReadAllBytes(args[2]) : null;
+    SicBenchmarkResult result = new SicBenchmarkRunner().Run(Path.GetFileName(args[1]), png, webP);
+    Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(result, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+    return 0;
+}
+
 static void PrintUsage()
 {
     Console.WriteLine("SIC CLI");
@@ -83,6 +121,9 @@ static void PrintUsage()
     Console.WriteLine("Commands:");
     Console.WriteLine("  sample <output.sic>           Create a minimal valid SIC file");
     Console.WriteLine("  render <input.sic> <output.ppm>  Render SIC file into PPM image");
+    Console.WriteLine("  compile <input.png> <output.sic> Compile supported PNG into exact SIC runs");
+    Console.WriteLine("  select <input.png>                 Recommend SIC, PNG, or WebP");
+    Console.WriteLine("  benchmark <input.png> [webp]       Emit reproducible size/time metrics as JSON");
 }
 
 static byte[] BuildMinimalSic()

@@ -22,27 +22,43 @@ public sealed class SicBinaryLoader
         Span<byte> headerBytes = stackalloc byte[SicConstants.HeaderSize];
         ReadExactly(stream, headerBytes, "SIC header is truncated.");
         SicHeader header = ParseHeader(headerBytes);
+        ValidateHeaderEnvelope(header);
 
         string? metadata = null;
         byte[]? codePayload = null;
         Dictionary<ushort, SicSymbol> symbols = new();
+        IReadOnlyList<SicColor>? palette = null;
+        int chunkCount = 0;
 
         while (stream.Position < stream.Length)
         {
+            if (++chunkCount > SicConstants.MaximumChunks)
+            {
+                throw new SicFormatException($"File exceeds the {SicConstants.MaximumChunks} chunk limit.");
+            }
             Chunk chunk = ReadChunk(stream);
             ValidateChunkHeader(chunk);
 
             switch (chunk.Type)
             {
                 case "META":
+                    if (metadata is not null) throw new SicFormatException("Multiple META chunks are not allowed.");
                     metadata = Encoding.UTF8.GetString(chunk.Payload);
                     break;
                 case "SYMB":
-                    SicSymbol symbol = ParseSymbol(chunk.Payload, header);
+                    if (codePayload is not null) throw new SicFormatException("SYMB must appear before CODE.");
+                    bool symbolUsesPalette = (header.GlobalFlags & SicConstants.GlobalFlagUsesPalette) != 0;
+                    if (symbolUsesPalette && palette is null)
+                    {
+                        throw new SicFormatException("PLTE must appear before palette-dependent SYMB chunks.");
+                    }
+                    SicSymbol symbol = ParseSymbol(chunk.Payload, header, palette ?? Array.Empty<SicColor>());
                     if (!symbols.TryAdd(symbol.Id, symbol))
                     {
                         throw new SicFormatException($"Duplicate symbol id {symbol.Id}.");
                     }
+                    if (symbols.Count > SicConstants.MaximumSymbols)
+                        throw new SicFormatException("Symbol count exceeds the operational limit.");
                     break;
                 case "CODE":
                     if (codePayload is not null)
@@ -52,7 +68,13 @@ public sealed class SicBinaryLoader
                     codePayload = chunk.Payload;
                     break;
                 case "PLTE":
-                    throw new SicFormatException("Palette chunks are not implemented in the minimal runtime.");
+                    if (codePayload is not null || symbols.Count != 0) throw new SicFormatException("PLTE must precede SYMB and CODE.");
+                    if (palette is not null)
+                    {
+                        throw new SicFormatException("Multiple PLTE chunks are not allowed.");
+                    }
+                    palette = ParsePalette(chunk.Payload);
+                    break;
                 default:
                     if ((chunk.Flags & CriticalChunkFlag) != 0)
                     {
@@ -67,8 +89,15 @@ public sealed class SicBinaryLoader
             throw new SicFormatException("CODE chunk is required.");
         }
 
-        List<SicInstruction> instructions = ParseInstructionStream(codePayload, header, allowEnd: true);
-        return new SicProgram(header, instructions, metadata, symbols);
+        bool usesPalette = (header.GlobalFlags & SicConstants.GlobalFlagUsesPalette) != 0;
+        if (usesPalette && palette is null)
+        {
+            throw new SicFormatException("USES_PALETTE requires exactly one PLTE chunk.");
+        }
+
+        IReadOnlyList<SicColor> resolvedPalette = palette ?? Array.Empty<SicColor>();
+        List<SicInstruction> instructions = ParseInstructionStream(codePayload, usesPalette, resolvedPalette, allowEnd: true);
+        return new SicProgram(header, instructions, metadata, symbols, resolvedPalette);
     }
 
     public SicProgram Load(byte[] bytes)
@@ -92,25 +121,44 @@ public sealed class SicBinaryLoader
             BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(20, 4)));
     }
 
+    private static void ValidateHeaderEnvelope(SicHeader header)
+    {
+        if (header.Magic != SicConstants.Magic || header.VersionMajor != SicConstants.VersionMajor
+            || header.VersionMinor != SicConstants.VersionMinor || header.Endianness != SicConstants.EndiannessLittle
+            || header.HeaderSize != SicConstants.HeaderSize || header.Reserved != 0)
+            throw new SicFormatException("SIC header envelope is invalid or unsupported.");
+        if (header.CanvasWidth == 0 || header.CanvasHeight == 0
+            || header.CanvasWidth > SicConstants.MaximumCanvasDimension || header.CanvasHeight > SicConstants.MaximumCanvasDimension
+            || (ulong)header.CanvasWidth * header.CanvasHeight > SicConstants.MaximumCanvasPixels)
+            throw new SicFormatException("Canvas dimensions exceed the operational limits.");
+        uint flags = SicConstants.GlobalFlagUsesAlpha | SicConstants.GlobalFlagUsesPalette | SicConstants.GlobalFlagHasSymbols;
+        if ((header.GlobalFlags & ~flags) != 0) throw new SicFormatException("Header contains unsupported global flags.");
+    }
+
     private static Chunk ReadChunk(Stream stream)
     {
         Span<byte> chunkHeader = stackalloc byte[16];
         ReadExactly(stream, chunkHeader, "Chunk header is truncated.");
 
         uint length = BinaryPrimitives.ReadUInt32LittleEndian(chunkHeader.Slice(4, 4));
-        if (length > int.MaxValue || length > stream.Length - stream.Position)
+        if (length > SicConstants.MaximumChunkPayloadBytes || length > stream.Length - stream.Position)
         {
             throw new SicFormatException("Chunk length exceeds the remaining input size.");
         }
 
         byte[] payload = new byte[(int)length];
         ReadExactly(stream, payload, "Chunk payload is truncated.");
-        return new Chunk(
+        Chunk chunk = new(
             Encoding.ASCII.GetString(chunkHeader[..4]),
             BinaryPrimitives.ReadUInt16LittleEndian(chunkHeader.Slice(8, 2)),
             BinaryPrimitives.ReadUInt16LittleEndian(chunkHeader.Slice(10, 2)),
             BinaryPrimitives.ReadUInt32LittleEndian(chunkHeader.Slice(12, 4)),
             payload);
+        if (chunk.Crc32 != 0 && SicCrc32.Compute(payload) != chunk.Crc32)
+        {
+            throw new SicFormatException($"Chunk '{chunk.Type}' CRC32 does not match its payload.");
+        }
+        return chunk;
     }
 
     private static void ValidateChunkHeader(Chunk chunk)
@@ -125,7 +173,7 @@ public sealed class SicBinaryLoader
         }
     }
 
-    private static SicSymbol ParseSymbol(byte[] payload, SicHeader header)
+    private static SicSymbol ParseSymbol(byte[] payload, SicHeader header, IReadOnlyList<SicColor> palette)
     {
         if (payload.Length < 24)
         {
@@ -149,18 +197,22 @@ public sealed class SicBinaryLoader
             throw new SicFormatException("SYMB StreamLength does not match its payload.");
         }
 
-        List<SicInstruction> instructions = ParseInstructionStream(payload.AsSpan(24).ToArray(), header, allowEnd: false);
+        bool usesPalette = (header.GlobalFlags & SicConstants.GlobalFlagUsesPalette) != 0;
+        List<SicInstruction> instructions = ParseInstructionStream(payload.AsSpan(24).ToArray(), usesPalette, palette, allowEnd: false);
         return new SicSymbol(id, x, y, width, height, instructions);
     }
 
-    private static List<SicInstruction> ParseInstructionStream(byte[] bytes, SicHeader header, bool allowEnd)
+    private static List<SicInstruction> ParseInstructionStream(byte[] bytes, bool usesPalette, IReadOnlyList<SicColor> palette, bool allowEnd)
     {
-        bool usesPalette = (header.GlobalFlags & SicConstants.GlobalFlagUsesPalette) != 0;
         int offset = 0;
         List<SicInstruction> instructions = new();
 
         while (offset < bytes.Length)
         {
+            if (instructions.Count >= SicConstants.MaximumInstructionsPerStream)
+            {
+                throw new SicFormatException($"Instruction stream exceeds the {SicConstants.MaximumInstructionsPerStream} instruction limit.");
+            }
             if (bytes.Length - offset < 4)
             {
                 throw new SicFormatException("Instruction header is truncated.");
@@ -181,13 +233,17 @@ public sealed class SicBinaryLoader
             {
                 throw new SicFormatException("END is prohibited inside a SYMB instruction stream.");
             }
-            instructions.Add(new SicInstruction(opcode, ParsePayload(opcode, flags, payload, usesPalette)));
+            instructions.Add(new SicInstruction(opcode, ParsePayload(opcode, flags, payload, usesPalette, palette)));
+            if (allowEnd && opcode == SicOpcode.End && offset != bytes.Length)
+            {
+                throw new SicFormatException("CODE contains bytes after its terminal END instruction.");
+            }
         }
 
         return instructions;
     }
 
-    private static ISicInstructionPayload ParsePayload(SicOpcode opcode, byte flags, byte[] payload, bool usesPalette)
+    private static ISicInstructionPayload ParsePayload(SicOpcode opcode, byte flags, byte[] payload, bool usesPalette, IReadOnlyList<SicColor> palette)
     {
         if (flags != 0)
         {
@@ -197,12 +253,12 @@ public sealed class SicBinaryLoader
         return opcode switch
         {
             SicOpcode.End => ParseEmpty(payload, EndPayload.Instance, "END"),
-            SicOpcode.Clear => new ClearPayload(ParseColor(payload, usesPalette)),
-            SicOpcode.FillRect => ParseFillRect(payload, usesPalette),
-            SicOpcode.FillRoundRect => ParseFillRoundRect(payload, usesPalette),
-            SicOpcode.FillCircle => ParseFillCircle(payload, usesPalette),
-            SicOpcode.FillPolygon => ParseFillPolygon(payload, usesPalette),
-            SicOpcode.FillLinearGradient => ParseLinearGradient(payload, usesPalette),
+            SicOpcode.Clear => new ClearPayload(ParseColor(payload, usesPalette, palette)),
+            SicOpcode.FillRect => ParseFillRect(payload, usesPalette, palette),
+            SicOpcode.FillRoundRect => ParseFillRoundRect(payload, usesPalette, palette),
+            SicOpcode.FillCircle => ParseFillCircle(payload, usesPalette, palette),
+            SicOpcode.FillPolygon => ParseFillPolygon(payload, usesPalette, palette),
+            SicOpcode.FillLinearGradient => ParseLinearGradient(payload, usesPalette, palette),
             SicOpcode.DrawSymbol => ParseDrawSymbol(payload),
             SicOpcode.PushState => ParseEmpty(payload, PushStatePayload.Instance, "PUSH_STATE"),
             SicOpcode.PopState => ParseEmpty(payload, PopStatePayload.Instance, "POP_STATE"),
@@ -219,27 +275,27 @@ public sealed class SicBinaryLoader
         return value;
     }
 
-    private static FillRectPayload ParseFillRect(byte[] p, bool palette)
+    private static FillRectPayload ParseFillRect(byte[] p, bool usesPalette, IReadOnlyList<SicColor> palette)
     {
-        RequireLength(p, palette ? 18 : 20, "FILL_RECT");
-        return new(ReadSingle(p, 0), ReadSingle(p, 4), ReadSingle(p, 8), ReadSingle(p, 12), ParseColor(p[16..], palette));
+        RequireLength(p, usesPalette ? 18 : 20, "FILL_RECT");
+        return new(ReadSingle(p, 0), ReadSingle(p, 4), ReadSingle(p, 8), ReadSingle(p, 12), ParseColor(p[16..], usesPalette, palette));
     }
 
-    private static FillRoundRectPayload ParseFillRoundRect(byte[] p, bool palette)
+    private static FillRoundRectPayload ParseFillRoundRect(byte[] p, bool usesPalette, IReadOnlyList<SicColor> palette)
     {
-        RequireLength(p, palette ? 22 : 24, "FILL_ROUND_RECT");
-        return new(ReadSingle(p, 0), ReadSingle(p, 4), ReadSingle(p, 8), ReadSingle(p, 12), ReadSingle(p, 16), ParseColor(p[20..], palette));
+        RequireLength(p, usesPalette ? 22 : 24, "FILL_ROUND_RECT");
+        return new(ReadSingle(p, 0), ReadSingle(p, 4), ReadSingle(p, 8), ReadSingle(p, 12), ReadSingle(p, 16), ParseColor(p[20..], usesPalette, palette));
     }
 
-    private static FillCirclePayload ParseFillCircle(byte[] p, bool palette)
+    private static FillCirclePayload ParseFillCircle(byte[] p, bool usesPalette, IReadOnlyList<SicColor> palette)
     {
-        RequireLength(p, palette ? 14 : 16, "FILL_CIRCLE");
-        return new(ReadSingle(p, 0), ReadSingle(p, 4), ReadSingle(p, 8), ParseColor(p[12..], palette));
+        RequireLength(p, usesPalette ? 14 : 16, "FILL_CIRCLE");
+        return new(ReadSingle(p, 0), ReadSingle(p, 4), ReadSingle(p, 8), ParseColor(p[12..], usesPalette, palette));
     }
 
-    private static FillPolygonPayload ParseFillPolygon(byte[] p, bool palette)
+    private static FillPolygonPayload ParseFillPolygon(byte[] p, bool usesPalette, IReadOnlyList<SicColor> palette)
     {
-        int colorLength = palette ? 2 : 4;
+        int colorLength = usesPalette ? 2 : 4;
         if (p.Length < 4 + colorLength)
         {
             throw new SicFormatException("FILL_POLYGON payload is truncated.");
@@ -255,16 +311,17 @@ public sealed class SicBinaryLoader
         {
             points.Add(new SicPoint(ReadSingle(p, 4 + (i * 8)), ReadSingle(p, 8 + (i * 8))));
         }
-        return new FillPolygonPayload(points, ParseColor(p[(4 + (count * 8))..], palette));
+        return new FillPolygonPayload(points, ParseColor(p[(4 + (count * 8))..], usesPalette, palette));
     }
 
-    private static FillLinearGradientPayload ParseLinearGradient(byte[] p, bool palette)
+    private static FillLinearGradientPayload ParseLinearGradient(byte[] p, bool usesPalette, IReadOnlyList<SicColor> palette)
     {
-        RequireLength(p, palette ? 36 : 40, "FILL_LINEAR_GRADIENT");
+        int colorLength = usesPalette ? 2 : 4;
+        RequireLength(p, 32 + (colorLength * 2), "FILL_LINEAR_GRADIENT");
         return new(ReadSingle(p, 0), ReadSingle(p, 4), ReadSingle(p, 8), ReadSingle(p, 12),
             ReadSingle(p, 16), ReadSingle(p, 20), ReadSingle(p, 24), ReadSingle(p, 28),
-            ParseColor(p.AsSpan(32, palette ? 2 : 4).ToArray(), palette),
-            ParseColor(p.AsSpan(32 + (palette ? 2 : 4), palette ? 2 : 4).ToArray(), palette));
+            ParseColor(p.AsSpan(32, colorLength).ToArray(), usesPalette, palette),
+            ParseColor(p.AsSpan(32 + colorLength, colorLength).ToArray(), usesPalette, palette));
     }
 
     private static DrawSymbolPayload ParseDrawSymbol(byte[] p)
@@ -295,14 +352,46 @@ public sealed class SicBinaryLoader
         return new SetClipRectPayload(ReadSingle(p, 0), ReadSingle(p, 4), ReadSingle(p, 8), ReadSingle(p, 12));
     }
 
-    private static SicColor ParseColor(byte[] bytes, bool usesPalette)
+    private static SicColor ParseColor(byte[] bytes, bool usesPalette, IReadOnlyList<SicColor> palette)
     {
         if (usesPalette)
         {
-            throw new SicFormatException("Palette-based colors are not implemented in the minimal runtime.");
+            RequireLength(bytes, 2, "Palette color");
+            ushort index = BinaryPrimitives.ReadUInt16LittleEndian(bytes);
+            if (index >= palette.Count)
+            {
+                throw new SicFormatException($"Palette index {index} is out of range.");
+            }
+            return palette[index];
         }
         RequireLength(bytes, 4, "RGBA color");
         return new SicColor(bytes[0], bytes[1], bytes[2], bytes[3]);
+    }
+
+    private static IReadOnlyList<SicColor> ParsePalette(byte[] payload)
+    {
+        if (payload.Length < 4)
+        {
+            throw new SicFormatException("PLTE payload is truncated.");
+        }
+        ushort count = BinaryPrimitives.ReadUInt16LittleEndian(payload.AsSpan(0, 2));
+        ushort reserved = BinaryPrimitives.ReadUInt16LittleEndian(payload.AsSpan(2, 2));
+        if (count == 0 || count > SicConstants.MaximumPaletteColors)
+        {
+            throw new SicFormatException("PLTE must contain at least one color within the configured limit.");
+        }
+        if (reserved != 0)
+        {
+            throw new SicFormatException("PLTE reserved field must be zero.");
+        }
+        RequireLength(payload, 4 + (count * 4), "PLTE");
+        SicColor[] colors = new SicColor[count];
+        for (int i = 0; i < count; i++)
+        {
+            int offset = 4 + (i * 4);
+            colors[i] = new SicColor(payload[offset], payload[offset + 1], payload[offset + 2], payload[offset + 3]);
+        }
+        return colors;
     }
 
     private static float ReadSingle(byte[] bytes, int offset) =>

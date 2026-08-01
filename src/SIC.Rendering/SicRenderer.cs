@@ -6,8 +6,6 @@ namespace SIC.Rendering;
 
 public sealed class SicRenderer
 {
-    private const int MaximumSymbolDepth = 64;
-
     public SicImage Render(uint width, uint height, IReadOnlyList<SicInstruction> instructions) =>
         Render(width, height, instructions, new Dictionary<ushort, SicSymbol>());
 
@@ -23,10 +21,12 @@ public sealed class SicRenderer
 
     private static void Execute(IReadOnlyList<SicInstruction> instructions, ExecutionContext context, int symbolDepth)
     {
-        if (symbolDepth > MaximumSymbolDepth) throw new InvalidOperationException("Maximum symbol invocation depth exceeded.");
+        if (symbolDepth > SicConstants.MaximumSymbolDepth) throw new InvalidOperationException("Maximum symbol invocation depth exceeded.");
 
         foreach (SicInstruction instruction in instructions)
         {
+            if (++context.ExecutedInstructions > SicConstants.MaximumExecutedInstructions)
+                throw new InvalidOperationException("Maximum executed instruction count exceeded.");
             switch (instruction.Payload)
             {
                 case EndPayload:
@@ -54,6 +54,8 @@ public sealed class SicRenderer
                     RasterizeGradient(context, gradient);
                     break;
                 case PushStatePayload:
+                    if (context.Stack.Count >= SicConstants.MaximumStateDepth)
+                        throw new InvalidOperationException("Maximum graphics state depth exceeded.");
                     context.Stack.Push(context.State);
                     break;
                 case PopStatePayload:
@@ -162,6 +164,7 @@ public sealed class SicRenderer
         public IReadOnlyDictionary<ushort, SicSymbol> Symbols { get; } = symbols;
         public Stack<GraphicsState> Stack { get; } = new();
         public GraphicsState State { get; set; } = new(Matrix3x2.Identity, null);
+        public int ExecutedInstructions { get; set; }
     }
 
     private sealed record GraphicsState(Matrix3x2 Transform, IReadOnlyList<SicPoint>? Clip);
