@@ -7,6 +7,7 @@ public sealed record SicRasterAnalysis(
     double LocalVariation,
     double RunRepetition,
     int DistinctColors,
+    bool HasLinearAxisStructure,
     bool ShouldAttemptSic,
     string Reason);
 
@@ -30,10 +31,36 @@ public sealed class SicRasterPreselector(double attemptThreshold = 0.35)
         double variation = neighborPairs == 0 ? 0 : (double)variations / neighborPairs;
         double palettePenalty = Math.Min(1, colors.Count / 256d);
         double score = Math.Clamp((repetition * 0.55) + ((1 - variation) * 0.35) + ((1 - palettePenalty) * 0.10), 0, 1);
-        bool attempt = score >= attemptThreshold;
-        return new(score, variation, repetition, colors.Count, attempt, attempt
-            ? "Structural score warrants exact SIC synthesis."
+        bool hasLinearAxisStructure = HasRepeatedRows(image) || HasUniformRows(image);
+        bool attempt = score >= attemptThreshold || hasLinearAxisStructure;
+        return new(score, variation, repetition, colors.Count, hasLinearAxisStructure, attempt, attempt
+            ? hasLinearAxisStructure && score < attemptThreshold
+                ? "Raster has an axis-aligned structure supported by the exact linear-gradient pass."
+                : "Structural score warrants exact SIC synthesis."
             : "Structural score predicts that exact SIC synthesis is unlikely to be competitive.");
+    }
+
+    private static bool HasRepeatedRows(SicImage image)
+    {
+        if (image.Width < 2) return false;
+        int rowBytes = checked((int)image.Width * 4);
+        ReadOnlySpan<byte> first = image.Pixels[..rowBytes];
+        for (int y = 1; y < image.Height; y++)
+            if (!first.SequenceEqual(image.Pixels.Slice(y * rowBytes, rowBytes))) return false;
+        return true;
+    }
+
+    private static bool HasUniformRows(SicImage image)
+    {
+        if (image.Width < 2 || image.Height < 2) return false;
+        ReadOnlySpan<byte> pixels = image.Pixels;
+        for (int y = 0; y < image.Height; y++)
+        {
+            uint first = Packed(pixels, image.Width, 0, y);
+            for (int x = 1; x < image.Width; x++)
+                if (Packed(pixels, image.Width, x, y) != first) return false;
+        }
+        return true;
     }
 
     private static uint Packed(ReadOnlySpan<byte> pixels, uint width, int x, int y)

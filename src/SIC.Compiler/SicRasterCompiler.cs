@@ -3,6 +3,7 @@ using SIC.Contracts.Models;
 using SIC.Contracts.Models.Payloads;
 using SIC.Format;
 using SIC.Rendering;
+using SIC.Validation;
 
 namespace SIC.Compiler;
 
@@ -63,14 +64,26 @@ public sealed class SicRasterCompiler
         long verificationStarted = System.Diagnostics.Stopwatch.GetTimestamp();
         byte[] bytes = new SicBinarySerializer().Serialize(program);
         SicProgram emittedProgram = new SicBinaryLoader().Load(bytes);
+        ValidationResult validation = new SicProgramValidator().Validate(emittedProgram);
+        if (!validation.IsValid)
+        {
+            TimeSpan invalidElapsed = synthesisElapsed + System.Diagnostics.Stopwatch.GetElapsedTime(verificationStarted);
+            reports.Add(new(strategy, bytes.Length, program.Instructions.Count, program.SymbolTable.Count, false,
+                program.PatternTable.Count, true, estimatedBytes, invalidElapsed,
+                $"Candidate is not SIC Exact Core conforming: {string.Join("; ", validation.Errors)}"));
+            return;
+        }
         SicImage rendered = new SicRenderer().Render(
             emittedProgram.Header.CanvasWidth, emittedProgram.Header.CanvasHeight,
             emittedProgram.Instructions, emittedProgram.SymbolTable, emittedProgram.PatternTable);
-        bool exact = source.Pixels.SequenceEqual(rendered.Pixels);
+        bool dimensionsMatch = source.Width == rendered.Width && source.Height == rendered.Height;
+        bool exact = dimensionsMatch && source.Pixels.SequenceEqual(rendered.Pixels);
         TimeSpan elapsed = synthesisElapsed + System.Diagnostics.Stopwatch.GetElapsedTime(verificationStarted);
         reports.Add(new(strategy, bytes.Length, program.Instructions.Count, program.SymbolTable.Count, exact,
             program.PatternTable.Count, true, estimatedBytes, elapsed,
-            exact ? null : "Serialized candidate did not reproduce the canonical RGBA8 raster exactly."));
+            exact ? null : dimensionsMatch
+                ? "Serialized candidate did not reproduce the canonical RGBA8 raster exactly."
+                : $"Candidate canvas {rendered.Width}x{rendered.Height} does not match source canvas {source.Width}x{source.Height}."));
         if (exact) exactCandidates.Add(new(strategy, emittedProgram, bytes));
     }
 

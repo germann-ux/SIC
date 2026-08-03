@@ -17,7 +17,7 @@ public sealed class SicFormatSelector
         if (!features.ShouldAttemptSic)
             return Decision(_arbiter.Decide(png.Length, losslessWebP?.Length, null), features,
                 $"{features.Reason} Exact SIC compilation was skipped.", png.Length, losslessWebP?.Length);
-        SicCompilationResult compilation = new SicPngCompiler().Compile(png, requireSmallerThanSource: false);
+        SicCompilationResult compilation = new SicRasterCompiler().Compile(image);
         int sicBytes = compilation.SerializedBytes?.Length ?? int.MaxValue;
         SicFormatChoice choice = _arbiter.Decide(png.Length, losslessWebP?.Length, sicBytes);
 

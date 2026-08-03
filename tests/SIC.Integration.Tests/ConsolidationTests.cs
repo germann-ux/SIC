@@ -30,23 +30,28 @@ public class ConsolidationTests
     [Fact]
     public void RasterCompiler_UsesExtensiblePassContractAndReportsVerificationFailure()
     {
-        SicImage raster = new SicRenderer().Render(1, 1,
+        SicImage raster = new SicRenderer().Render(2, 3,
         [
             new(SicOpcode.Clear, new ClearPayload(new(1, 2, 3, 255))),
             new(SicOpcode.End, EndPayload.Instance)
         ]);
-        ISicSynthesisPass bad = new FixedPass("bad", new SicProgram(
-            new(SicConstants.Magic, 0, 1, 1, 24, 1, 1, SicConstants.GlobalFlagUsesAlpha, 0),
-            [new(SicOpcode.Clear, new ClearPayload(new(9, 9, 9, 255))), new(SicOpcode.End, EndPayload.Instance)]));
+        ISicSynthesisPass invalid = new FixedPass("invalid", new SicProgram(
+            new(SicConstants.Magic, 0, 1, 1, 24, 2, 3, SicConstants.GlobalFlagUsesAlpha, 0),
+            [new(SicOpcode.Clear, new ClearPayload(new(1, 2, 3, 255)))]));
+        ISicSynthesisPass wrongDimensions = new FixedPass("wrong-dimensions", new SicProgram(
+            new(SicConstants.Magic, 0, 1, 1, 24, 3, 2, SicConstants.GlobalFlagUsesAlpha, 0),
+            [new(SicOpcode.Clear, new ClearPayload(new(1, 2, 3, 255))), new(SicOpcode.End, EndPayload.Instance)]));
         ISicSynthesisPass good = new FixedPass("good", new SicProgram(
-            new(SicConstants.Magic, 0, 1, 1, 24, 1, 1, SicConstants.GlobalFlagUsesAlpha, 0),
+            new(SicConstants.Magic, 0, 1, 1, 24, 2, 3, SicConstants.GlobalFlagUsesAlpha, 0),
             [new(SicOpcode.Clear, new ClearPayload(new(1, 2, 3, 255))), new(SicOpcode.End, EndPayload.Instance)]));
 
-        SicCompilationResult result = new SicRasterCompiler([bad, good]).Compile(raster);
+        SicCompilationResult result = new SicRasterCompiler([invalid, wrongDimensions, good]).Compile(raster);
 
         Assert.Equal("good", result.Strategy);
         Assert.Contains(result.Candidates, candidate =>
-            candidate.Strategy == "bad" && !candidate.Exact && candidate.DiscardReason is not null);
+            candidate.Strategy == "invalid" && !candidate.Exact && candidate.DiscardReason!.Contains("not SIC Exact Core conforming"));
+        Assert.Contains(result.Candidates, candidate =>
+            candidate.Strategy == "wrong-dimensions" && !candidate.Exact && candidate.DiscardReason!.Contains("does not match source canvas"));
     }
 
     [Fact]
