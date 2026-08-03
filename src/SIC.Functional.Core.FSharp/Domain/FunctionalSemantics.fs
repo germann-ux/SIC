@@ -4,6 +4,7 @@ type internal ScalarOperation =
     | Constant of single
     | InputX
     | InputY
+    | InputT
     | Parameter of int
     | Add of int * int
     | Subtract of int * int
@@ -14,5 +15,6 @@ type internal ScalarOperation =
     | CircleSdf of int * int * int * int * int
     | RectangleSdf of int * int * int * int * int * int
     | SegmentSdf of int * int * int * int * int * int * int
+    | MakeVec2 of int * int
 
-type internal SemanticNode = { Operation: ScalarOperation; Depth: int }
+type internal SemanticNode = { Operation: ScalarOperation; Depth: int; IsVec2: bool }

@@ -4,11 +4,12 @@ open System
 open System.Globalization
 
 module internal FunctionalCanonicalForm =
-    let private f (value: single) = value.ToString("R", CultureInfo.InvariantCulture)
+    let private f (value: single) = (if value = 0.0f then 0.0f else value).ToString("R", CultureInfo.InvariantCulture)
     let operation = function
         | Constant v -> $"const({f v})"
         | InputX -> "x"
         | InputY -> "y"
+        | InputT -> "t"
         | Parameter p -> $"param({p})"
         | Add(a,b) -> $"add({min a b},{max a b})"
         | Subtract(a,b) -> $"sub({a},{b})"
@@ -19,6 +20,7 @@ module internal FunctionalCanonicalForm =
         | CircleSdf(x,y,cx,cy,r) -> $"circle({x},{y},{cx},{cy},{r})"
         | RectangleSdf(x,y,cx,cy,hx,hy) -> $"rect({x},{y},{cx},{cy},{hx},{hy})"
         | SegmentSdf(x,y,ax,ay,bx,by,r) -> $"segment({x},{y},{ax},{ay},{bx},{by},{r})"
+        | MakeVec2(x,y) -> $"vec2({x},{y})"
 
     let create (nodes: SemanticNode array) (parameters: single array) root =
         let forms = Array.zeroCreate<string> nodes.Length
@@ -31,6 +33,7 @@ module internal FunctionalCanonicalForm =
                 | Constant v -> $"const({f v})"
                 | InputX -> "x"
                 | InputY -> "y"
+                | InputT -> "t"
                 | Parameter p -> $"param({p})"
                 | Add(a,b) -> ordered "add" a b
                 | Subtract(a,b) -> $"sub({forms[a]},{forms[b]})"
@@ -41,5 +44,6 @@ module internal FunctionalCanonicalForm =
                 | CircleSdf(x,y,cx,cy,r) -> $"circle({forms[x]},{forms[y]},{forms[cx]},{forms[cy]},{forms[r]})"
                 | RectangleSdf(x,y,cx,cy,hx,hy) -> $"rect({forms[x]},{forms[y]},{forms[cx]},{forms[cy]},{forms[hx]},{forms[hy]})"
                 | SegmentSdf(x,y,ax,ay,bx,by,r) -> $"segment({forms[x]},{forms[y]},{forms[ax]},{forms[ay]},{forms[bx]},{forms[by]},{forms[r]})"
+                | MakeVec2(x,y) -> $"vec2({forms[x]},{forms[y]})"
         let ps = parameters |> Array.map f |> String.concat ","
         $"v1|{forms[root]}|p:{ps}"

@@ -12,6 +12,7 @@ public sealed record FunctionalSynthesisProfile
         MaximumChannelError = maximumChannelError;
         MaximumDifferentPixelRatio = maximumDifferentPixelRatio;
         QuantizationStep = quantizationStep;
+        NumericPolicy = FunctionalNumericPolicy.ReproducibleFloat32();
     }
 
     public FunctionalSearchLimits Limits { get; }
@@ -19,6 +20,7 @@ public sealed record FunctionalSynthesisProfile
     public byte MaximumChannelError { get; }
     public double MaximumDifferentPixelRatio { get; }
     public float QuantizationStep { get; }
+    public FunctionalNumericPolicy NumericPolicy { get; }
 
     public static FunctionalSynthesisProfile ConservativeExact() => new(FunctionalSearchLimits.Conservative(), FunctionalQualityMode.Exact, 0, 0, 1f / 256f);
     public static FunctionalSynthesisProfile ConservativeLossy(byte maximumChannelError = 8, double maximumDifferentPixelRatio = 0.01) =>

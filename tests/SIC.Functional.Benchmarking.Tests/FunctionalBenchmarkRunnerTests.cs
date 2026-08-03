@@ -1,4 +1,7 @@
 using SIC.Functional.Contracts.Profiles;
+using SIC.Functional.Contracts.Expressions;
+using SIC.Functional.Core;
+using SIC.Functional.Contracts.Geometry;
 
 namespace SIC.Functional.Benchmarking.Tests;
 
@@ -31,5 +34,18 @@ public sealed class FunctionalBenchmarkRunnerTests
             var result = runner.Run(item.Id, item.Image, new(500,400,450), FunctionalSynthesisProfile.ConservativeExact(), item.Seed);
             Assert.Null(result.FunctionalEstimatedBytes);
         }
+    }
+
+    [Fact]
+    public void EvaluatorAndRasterizerAreMeasuredSeparatelyAgainstPredeclaredThresholds()
+    {
+        var expression=FunctionalExpression.CreateValidated([new(FunctionalOpcode.Constant,FunctionalValueType.Scalar,immediate:-1)],[],0,
+            FunctionalValueType.Scalar,new(0,0,16,16),FunctionalSearchLimits.Conservative());
+        var compiled=FunctionalExpressionCompiler.Compile(expression).Expression;
+        var evaluator=FunctionalPerformanceMeasurement.MeasureEvaluator(compiled,1024);
+        var rasterizer=FunctionalPerformanceMeasurement.MeasureRasterizer(16,16,compiled,FunctionalApplication.Fill(new(1,2,3,255)));
+        Assert.True(evaluator.MegaPixelsPerSecond>=FunctionalPerformanceMeasurement.MinimumEvaluatorMegaPixelsPerSecond);
+        Assert.True(rasterizer.MegaPixelsPerSecond>=FunctionalPerformanceMeasurement.MinimumRasterizerMegaPixelsPerSecond);
+        Assert.Equal("evaluator",evaluator.Stage); Assert.Equal("rasterizer",rasterizer.Stage);
     }
 }

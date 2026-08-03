@@ -10,6 +10,7 @@ module internal FunctionalContractMapping =
         | FunctionalOpcode.Constant -> Constant node.Immediate
         | FunctionalOpcode.InputX -> InputX
         | FunctionalOpcode.InputY -> InputY
+        | FunctionalOpcode.InputT -> InputT
         | FunctionalOpcode.Parameter -> Parameter(int node.Immediate)
         | FunctionalOpcode.Add -> Add(i 0, i 1)
         | FunctionalOpcode.Subtract -> Subtract(i 0, i 1)
@@ -20,4 +21,5 @@ module internal FunctionalContractMapping =
         | FunctionalOpcode.CircleSdf -> CircleSdf(i 0, i 1, i 2, i 3, i 4)
         | FunctionalOpcode.RectangleSdf -> RectangleSdf(i 0, i 1, i 2, i 3, i 4, i 5)
         | FunctionalOpcode.SegmentSdf -> SegmentSdf(i 0, i 1, i 2, i 3, i 4, i 5, i 6)
+        | FunctionalOpcode.MakeVec2 -> MakeVec2(i 0, i 1)
         | value -> invalidArg "node" $"Unsupported opcode {value}."

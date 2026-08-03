@@ -11,6 +11,7 @@
     <Compile Include="IR/FunctionalContractMapping.fs" />
     <Compile Include="IR/FunctionalCanonicalForm.fs" />
     <Compile Include="Services/FunctionalExpressionCompiler.fs" />
+    <Compile Include="Services/FunctionalProgramValidator.fs" />
     <Compile Include="Services/FunctionalEvaluator.fs" />
   </ItemGroup>
   <ItemGroup>

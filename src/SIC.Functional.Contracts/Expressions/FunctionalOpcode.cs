@@ -5,6 +5,7 @@ public enum FunctionalOpcode : byte
     Constant,
     InputX,
     InputY,
+    InputT,
     Parameter,
     Add,
     Subtract,
@@ -14,10 +15,8 @@ public enum FunctionalOpcode : byte
     Absolute,
     CircleSdf,
     RectangleSdf,
-    SegmentSdf
+    SegmentSdf,
+    MakeVec2
 }
 
-public enum FunctionalValueType : byte
-{
-    Scalar
-}
+public enum FunctionalValueType : byte { Scalar, Vec2 }
