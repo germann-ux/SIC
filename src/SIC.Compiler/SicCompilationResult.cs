@@ -12,7 +12,9 @@ public sealed record SicCompilationCandidate(
     bool Applicable = true,
     int? EstimatedBytes = null,
     TimeSpan? Elapsed = null,
-    string? DiscardReason = null);
+    string? DiscardReason = null,
+    Pipeline.SicCandidateFidelity? Fidelity = null,
+    string? Description = null);
 
 public sealed record SicCompilationResult(
     bool Accepted,
