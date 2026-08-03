@@ -6,6 +6,47 @@ namespace SIC.Runtime.Tests;
 
 public sealed class SicProgramNormalizerTests
 {
+    private static readonly SicColor Red = new(255, 0, 0, 255);
+
+    [Fact]
+    public void Normalize_RoundTripsEverySupportedInstructionContract()
+    {
+        SicInstruction[] contracts =
+        [
+            new(SicOpcode.Clear, new ClearPayload(Red)),
+            new(SicOpcode.FillRect, new FillRectPayload(1, 2, 3, 4, Red)),
+            new(SicOpcode.FillRoundRect, new FillRoundRectPayload(1, 2, 3, 4, 1, Red)),
+            new(SicOpcode.FillCircle, new FillCirclePayload(2, 3, 1, Red)),
+            new(SicOpcode.FillPolygon, new FillPolygonPayload(
+                [new SicPoint(0, 0), new SicPoint(2, 0), new SicPoint(0, 2)], Red)),
+            new(SicOpcode.FillLinearGradient, new FillLinearGradientPayload(
+                0, 0, 4, 4, 0, 0, 4, 4, Red, new SicColor(0, 0, 255, 255))),
+            new(SicOpcode.PushState, PushStatePayload.Instance),
+            new(SicOpcode.PopState, PopStatePayload.Instance),
+            new(SicOpcode.Translate, new TranslatePayload(1, 2)),
+            new(SicOpcode.Scale, new ScalePayload(2, 3)),
+            new(SicOpcode.SetClipRect, new SetClipRectPayload(0, 0, 3, 4)),
+            new(SicOpcode.DrawSymbol, new DrawSymbolPayload(3)),
+            new(SicOpcode.DrawPattern, new DrawPatternPayload(4, 0, 0, 3, 4)),
+            new(SicOpcode.End, EndPayload.Instance)
+        ];
+
+        SicProgram normalized = new SicProgramNormalizer().Normalize(ProgramWith(contracts));
+
+        Assert.Equal(contracts.Length, normalized.Instructions.Count);
+        for (int index = 0; index < contracts.Length; index++)
+        {
+            SicInstruction expected = contracts[index];
+            SicInstruction actual = normalized.Instructions[index];
+            Assert.Equal(expected.Opcode, actual.Opcode);
+            Assert.IsType(expected.Payload.GetType(), actual.Payload);
+            if (expected.Payload is not FillPolygonPayload)
+            {
+                Assert.Equal(expected.Payload, actual.Payload);
+            }
+        }
+    }
+
     [Fact]
     public void Normalize_RoundTripsThroughSemanticCoreAndDetachesMutablePayloads()
     {
@@ -39,9 +80,41 @@ public sealed class SicProgramNormalizerTests
         Assert.Same(malformed.Payload, normalized.Instructions[0].Payload);
     }
 
+    [Fact]
+    public void Normalize_DetachesInstructionsNestedInSymbolsAndPatterns()
+    {
+        byte[] symbolData = [7];
+        byte[] patternData = [8];
+        SicProgram source = new(
+            Header(),
+            [new(SicOpcode.End, EndPayload.Instance)],
+            Symbols: new Dictionary<ushort, SicSymbol>
+            {
+                [1] = new(1, 0, 0, 1, 1,
+                    [new(SicOpcode.FillEllipse, new RawPayload(symbolData))])
+            },
+            Patterns: new Dictionary<ushort, SicPattern>
+            {
+                [2] = new(2, 1, 1,
+                    [new(SicOpcode.FillNoise, new RawPayload(patternData))])
+            });
+
+        SicProgram normalized = new SicProgramNormalizer().Normalize(source);
+        symbolData[0] = 70;
+        patternData[0] = 80;
+
+        RawPayload symbol = Assert.IsType<RawPayload>(normalized.SymbolTable[1].Instructions[0].Payload);
+        RawPayload pattern = Assert.IsType<RawPayload>(normalized.PatternTable[2].Instructions[0].Payload);
+        Assert.Equal((byte)7, symbol.Data[0]);
+        Assert.Equal((byte)8, pattern.Data[0]);
+        Assert.NotSame(source.SymbolTable, normalized.SymbolTable);
+        Assert.NotSame(source.PatternTable, normalized.PatternTable);
+    }
+
     private static SicProgram ProgramWith(params SicInstruction[] instructions) =>
-        new(
-            new SicHeader(SicConstants.Magic, SicConstants.VersionMajor, SicConstants.VersionMinor,
-                SicConstants.EndiannessLittle, SicConstants.HeaderSize, 4, 4, 0, 0),
-            instructions);
+        new(Header(), instructions);
+
+    private static SicHeader Header() =>
+        new(SicConstants.Magic, SicConstants.VersionMajor, SicConstants.VersionMinor,
+            SicConstants.EndiannessLittle, SicConstants.HeaderSize, 4, 4, 0, 0);
 }

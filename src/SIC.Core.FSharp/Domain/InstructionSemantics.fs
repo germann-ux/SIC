@@ -2,11 +2,10 @@ namespace SIC.Core.FSharp
 
 open SIC.Contracts.Enums
 open SIC.Contracts.Models
-open SIC.Contracts.Abstractions
 
 /// Internal, strongly typed representation of the SIC instruction set.
 /// This type deliberately remains behind the C# contract boundary.
-type SemanticInstruction =
+type internal SemanticInstruction =
     | End
     | Clear of color: SicColor
     | FillRect of x: float32 * y: float32 * width: float32 * height: float32 * color: SicColor
@@ -24,4 +23,3 @@ type SemanticInstruction =
     | DrawSymbol of symbolId: uint16
     | DrawPattern of patternId: uint16 * x: float32 * y: float32 * width: float32 * height: float32
     | Raw of opcode: SicOpcode * data: byte array
-    | InvalidContract of opcode: SicOpcode * payload: ISicInstructionPayload

@@ -2,7 +2,7 @@ namespace SIC.Core.FSharp
 
 /// Pure queries over the internal instruction representation.
 [<RequireQualifiedAccess>]
-module SemanticRules =
+module internal SemanticRules =
     let referencedSymbol instruction =
         match instruction with
         | DrawSymbol symbolId -> Some symbolId

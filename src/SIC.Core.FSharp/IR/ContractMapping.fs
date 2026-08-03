@@ -7,28 +7,28 @@ open SIC.Contracts.Models.Payloads
 
 /// The single explicit mapping boundary between public C# contracts and the F# semantic IR.
 [<AbstractClass; Sealed>]
-type SemanticContractMapper private () =
-    static member FromContract(instruction: SicInstruction) : SemanticInstruction =
+type internal SemanticContractMapper private () =
+    static member TryFromContract(instruction: SicInstruction) : SemanticInstruction option =
         ArgumentNullException.ThrowIfNull instruction
 
         match instruction.Opcode, instruction.Payload with
-        | SicOpcode.End, (:? EndPayload) -> End
-        | SicOpcode.Clear, (:? ClearPayload as p) -> Clear p.Color
-        | SicOpcode.FillRect, (:? FillRectPayload as p) -> FillRect (p.X, p.Y, p.Width, p.Height, p.Color)
-        | SicOpcode.FillRoundRect, (:? FillRoundRectPayload as p) -> FillRoundRect (p.X, p.Y, p.Width, p.Height, p.Radius, p.Color)
-        | SicOpcode.FillCircle, (:? FillCirclePayload as p) -> FillCircle (p.CenterX, p.CenterY, p.Radius, p.Color)
-        | SicOpcode.FillPolygon, (:? FillPolygonPayload as p) -> FillPolygon (Array.ofSeq p.Points, p.Color)
+        | SicOpcode.End, (:? EndPayload) -> Some End
+        | SicOpcode.Clear, (:? ClearPayload as p) -> Some (Clear p.Color)
+        | SicOpcode.FillRect, (:? FillRectPayload as p) -> Some (FillRect (p.X, p.Y, p.Width, p.Height, p.Color))
+        | SicOpcode.FillRoundRect, (:? FillRoundRectPayload as p) -> Some (FillRoundRect (p.X, p.Y, p.Width, p.Height, p.Radius, p.Color))
+        | SicOpcode.FillCircle, (:? FillCirclePayload as p) -> Some (FillCircle (p.CenterX, p.CenterY, p.Radius, p.Color))
+        | SicOpcode.FillPolygon, (:? FillPolygonPayload as p) -> Some (FillPolygon (Array.ofSeq p.Points, p.Color))
         | SicOpcode.FillLinearGradient, (:? FillLinearGradientPayload as p) ->
-            FillLinearGradient (p.RegionX, p.RegionY, p.RegionWidth, p.RegionHeight, p.X0, p.Y0, p.X1, p.Y1, p.Color0, p.Color1)
-        | SicOpcode.PushState, (:? PushStatePayload) -> PushState
-        | SicOpcode.PopState, (:? PopStatePayload) -> PopState
-        | SicOpcode.Translate, (:? TranslatePayload as p) -> Translate (p.DeltaX, p.DeltaY)
-        | SicOpcode.Scale, (:? ScalePayload as p) -> Scale (p.ScaleX, p.ScaleY)
-        | SicOpcode.SetClipRect, (:? SetClipRectPayload as p) -> SetClipRect (p.X, p.Y, p.Width, p.Height)
-        | SicOpcode.DrawSymbol, (:? DrawSymbolPayload as p) -> DrawSymbol p.SymbolId
-        | SicOpcode.DrawPattern, (:? DrawPatternPayload as p) -> DrawPattern (p.PatternId, p.X, p.Y, p.Width, p.Height)
-        | opcode, (:? RawPayload as p) -> Raw (opcode, Array.copy p.Data)
-        | opcode, payload -> InvalidContract (opcode, payload)
+            Some (FillLinearGradient (p.RegionX, p.RegionY, p.RegionWidth, p.RegionHeight, p.X0, p.Y0, p.X1, p.Y1, p.Color0, p.Color1))
+        | SicOpcode.PushState, (:? PushStatePayload) -> Some PushState
+        | SicOpcode.PopState, (:? PopStatePayload) -> Some PopState
+        | SicOpcode.Translate, (:? TranslatePayload as p) -> Some (Translate (p.DeltaX, p.DeltaY))
+        | SicOpcode.Scale, (:? ScalePayload as p) -> Some (Scale (p.ScaleX, p.ScaleY))
+        | SicOpcode.SetClipRect, (:? SetClipRectPayload as p) -> Some (SetClipRect (p.X, p.Y, p.Width, p.Height))
+        | SicOpcode.DrawSymbol, (:? DrawSymbolPayload as p) -> Some (DrawSymbol p.SymbolId)
+        | SicOpcode.DrawPattern, (:? DrawPatternPayload as p) -> Some (DrawPattern (p.PatternId, p.X, p.Y, p.Width, p.Height))
+        | opcode, (:? RawPayload as p) when not (isNull p.Data) -> Some (Raw (opcode, Array.copy p.Data))
+        | _ -> None
 
     static member ToContract(instruction: SemanticInstruction) : SicInstruction =
         match instruction with
@@ -52,4 +52,3 @@ type SemanticContractMapper private () =
         | DrawSymbol symbolId -> SicInstruction(SicOpcode.DrawSymbol, DrawSymbolPayload(symbolId))
         | DrawPattern (patternId, x, y, width, height) -> SicInstruction(SicOpcode.DrawPattern, DrawPatternPayload(patternId, x, y, width, height))
         | Raw (opcode, data) -> SicInstruction(opcode, RawPayload(Array.copy data))
-        | InvalidContract (opcode, payload) -> SicInstruction(opcode, payload)

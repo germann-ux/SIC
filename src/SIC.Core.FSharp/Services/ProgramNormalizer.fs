@@ -9,8 +9,10 @@ open SIC.Contracts.Models
 type SemanticProgramNormalizer private () =
     static member private NormalizeInstructions(instructions: IReadOnlyList<SicInstruction>) =
         instructions
-        |> Seq.map SemanticContractMapper.FromContract
-        |> Seq.map SemanticContractMapper.ToContract
+        |> Seq.map (fun instruction ->
+            match SemanticContractMapper.TryFromContract(instruction) with
+            | Some semantic -> SemanticContractMapper.ToContract(semantic)
+            | None -> instruction)
         |> Array.ofSeq
 
     static member Normalize(program: SicProgram) : SicProgram =
