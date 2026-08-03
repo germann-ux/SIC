@@ -2,6 +2,7 @@ using SIC.Contracts.Enums;
 using SIC.Contracts.Models;
 using SIC.Contracts.Models.Payloads;
 using SIC.Core.FSharp;
+using Xunit;
 
 namespace SIC.Runtime.Tests;
 

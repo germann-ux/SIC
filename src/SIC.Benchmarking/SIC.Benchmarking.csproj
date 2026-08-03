@@ -2,6 +2,7 @@
   <PropertyGroup><TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><IsPackable>false</IsPackable><LangVersion>latest</LangVersion></PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\SIC.Compiler\SIC.Compiler.csproj" />
+    <ProjectReference Include="..\SIC.Core.FSharp\SIC.Core.FSharp.fsproj" />
     <ProjectReference Include="..\SIC.Runtime\SIC.Runtime.csproj" />
   </ItemGroup>
 </Project>

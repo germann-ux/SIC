@@ -150,8 +150,10 @@ public class MinimalProfileTests
         byte[] result = new byte[values.Length * 4]; for (int i = 0; i < values.Length; i++) WriteSingle(result, i * 4, values[i]); return result;
     }
     private static byte[] FloatsAndColor(float[] values, SicColor color) => Floats(values).Concat([color.Red, color.Green, color.Blue, color.Alpha]).ToArray();
-    private static byte[] PolygonPayload() => new byte[] { 3, 0, 0, 0 }.Concat(Floats([0, 0, 2, 0, 0, 2])).Concat([255, 0, 0, 255]).ToArray();
-    private static byte[] GradientPayload() => Floats([0, 0, 4, 4, 0, 0, 4, 0]).Concat([0, 0, 0, 255, 255, 255, 255, 255]).ToArray();
+    private static byte[] PolygonPayload() =>
+    new byte[] { 3, 0, 0, 0 }.Concat(Floats([0, 0, 2, 0, 0, 2])).Concat<byte>([255, 0, 0, 255]).ToArray();
+    private static byte[] GradientPayload() =>
+        Floats([0, 0, 4, 4, 0, 0, 4, 0]).Concat<byte>([0, 0, 0, 255, 255, 255, 255, 255]).ToArray();
     private static void WriteSingle(byte[] bytes, int offset, float value) => BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(offset, 4), value);
 
     private static byte Component(SicImage image, int x, int y, int channel) => image.Pixels[(((y * (int)image.Width) + x) * 4) + channel];

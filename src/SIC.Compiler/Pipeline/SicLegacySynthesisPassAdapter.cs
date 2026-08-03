@@ -8,7 +8,8 @@ internal sealed class SicLegacySynthesisPassAdapter(ISicSynthesisPass pass) : IS
     {
         SicSynthesisPassResult result = pass.Synthesize(context.Raster);
         if (result.Applicable && result.Program is not null)
-            return SicCandidateSourceResult.From(new(pass.Strategy, result.Program, result.EstimatedBytes));
+            return SicCandidateSourceResult.From([new(pass.Strategy, result.Program, result.EstimatedBytes)]);
+
         return SicCandidateSourceResult.NotApplicable(result.Reason ?? "Pass did not produce a candidate.");
     }
 }

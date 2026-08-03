@@ -8,6 +8,7 @@ using SIC.Format;
 using SIC.Rendering;
 using SIC.Runtime;
 using SIC.Selection;
+using SIC.Validation;
 
 namespace SIC.Integration.Tests;
 
