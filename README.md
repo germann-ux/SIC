@@ -2,6 +2,8 @@
 
 Repositorio de trabajo para SIC (Sucesión Image Codec), un formato gráfico declarativo que reconstruye imágenes mediante una secuencia finita y acotada de instrucciones.
 
+El contrato normativo implementado está congelado como **SIC Exact Core v0.1**; la ISA amplia se conserva como espacio de diseño. Véase [`Docs/V0.1/SIC_Exact_Core_v0.1.md`](Docs/V0.1/SIC_Exact_Core_v0.1.md).
+
 ## Estado implementado
 
 El pipeline operativo separa lectura binaria, materialización/normalización, validación y ejecución. Actualmente incluye:
@@ -13,7 +15,7 @@ El pipeline operativo separa lectura binaria, materialización/normalización, v
 - parser defensivo con CRC32, chunks críticos, campos reservados, `END` estricto y límites de chunks/payloads/instrucciones;
 - límites operativos de canvas, recursos, pila, llamadas a símbolos e instrucciones ejecutadas;
 - serializer binario del perfil mínimo;
-- compilador PNG → SIC exacto con candidatos de fondo/rectángulos 2D, gradiente y símbolos periódicos para PNG de 8 bits no entrelazados en gris, RGB o RGBA;
+- compilador raster RGBA8 → SIC exacto por passes; PNG de 8 bits no entrelazado en gris, RGB o RGBA es el frontend actual;
 - selector explicable entre SIC, PNG y WebP;
 - benchmark reproducible de tamaño, compilación y render, con baseline WebP opcional;
 - CLI para generar muestras, renderizar, compilar, seleccionar y medir.

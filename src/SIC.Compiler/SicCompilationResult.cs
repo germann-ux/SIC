@@ -8,7 +8,11 @@ public sealed record SicCompilationCandidate(
     int MainInstructionCount,
     int SymbolCount,
     bool Exact,
-    int PatternCount = 0);
+    int PatternCount = 0,
+    bool Applicable = true,
+    int? EstimatedBytes = null,
+    TimeSpan? Elapsed = null,
+    string? DiscardReason = null);
 
 public sealed record SicCompilationResult(
     bool Accepted,
