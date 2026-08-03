@@ -1,91 +1,130 @@
 using SIC.Contracts.Enums;
 using SIC.Contracts.Models;
 using SIC.Contracts.Models.Payloads;
-using SIC.Format;
 using SIC.Rendering;
-using SIC.Validation;
+using SIC.Compiler.Pipeline;
 
 namespace SIC.Compiler;
 
 public sealed class SicRasterCompiler
 {
     private static readonly SicColor Transparent = new(0, 0, 0, 0);
-    private readonly IReadOnlyList<ISicSynthesisPass> _passes;
+    private readonly IReadOnlyList<ISicCandidateSource> _sources;
+    private readonly ISicCandidateEvaluator _evaluator;
+    private readonly ISicCandidateSelectionPolicy _selectionPolicy;
+    private readonly SicCompilationLimits _limits;
 
     public SicRasterCompiler() : this(
         [new MergedRectanglesPass(), new LinearGradientPass(), new TiledPatternPass()]) { }
 
     public SicRasterCompiler(IEnumerable<ISicSynthesisPass> passes)
+        : this(
+            ValidatePasses(passes).Select(pass => new SicLegacySynthesisPassAdapter(pass)),
+            new SicExactCandidateEvaluator(),
+            new SicSmallestExactCandidatePolicy(),
+            new SicCompilationLimits()) { }
+
+    public SicRasterCompiler(
+        IEnumerable<ISicCandidateSource> sources,
+        ISicCandidateEvaluator? evaluator = null,
+        ISicCandidateSelectionPolicy? selectionPolicy = null,
+        SicCompilationLimits? limits = null)
     {
-        ArgumentNullException.ThrowIfNull(passes);
-        _passes = passes.ToArray();
-        if (_passes.Count == 0) throw new ArgumentException("At least one synthesis pass is required.", nameof(passes));
-        if (_passes.Any(pass => pass is null)) throw new ArgumentException("Synthesis passes cannot contain null.", nameof(passes));
-        if (_passes.Select(pass => pass.Strategy).Distinct(StringComparer.Ordinal).Count() != _passes.Count)
-            throw new ArgumentException("Synthesis pass strategy names must be unique.", nameof(passes));
+        ArgumentNullException.ThrowIfNull(sources);
+        _sources = sources.ToArray();
+        if (_sources.Count == 0) throw new ArgumentException("At least one candidate source is required.", nameof(sources));
+        if (_sources.Any(source => source is null)) throw new ArgumentException("Candidate sources cannot contain null.", nameof(sources));
+        if (_sources.Any(source => string.IsNullOrWhiteSpace(source.Name)))
+            throw new ArgumentException("Candidate source names cannot be empty.", nameof(sources));
+        if (_sources.Select(source => source.Name).Distinct(StringComparer.Ordinal).Count() != _sources.Count)
+            throw new ArgumentException("Candidate source names must be unique.", nameof(sources));
+        _evaluator = evaluator ?? new SicExactCandidateEvaluator();
+        _selectionPolicy = selectionPolicy ?? new SicSmallestExactCandidatePolicy();
+        _limits = (limits ?? new SicCompilationLimits()).Validate();
     }
 
-    public SicCompilationResult Compile(SicImage image, int? sourceByteLength = null)
+    public SicCompilationResult Compile(
+        SicImage image,
+        int? sourceByteLength = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(image);
-        List<MaterializedCandidate> exactCandidates = [];
+        SicSynthesisContext context = new(image, _limits, cancellationToken);
+        List<SicCandidateEvaluation> evaluations = [];
         List<SicCompilationCandidate> reports = [];
+        HashSet<string> strategies = new(StringComparer.Ordinal);
 
-        foreach (ISicSynthesisPass pass in _passes)
+        foreach (ISicCandidateSource source in _sources)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             long started = System.Diagnostics.Stopwatch.GetTimestamp();
-            SicSynthesisPassResult synthesis = pass.Synthesize(image);
+            SicCandidateSourceResult synthesis = source.CreateCandidates(context)
+                ?? throw new InvalidOperationException($"Candidate source '{source.Name}' returned null.");
             TimeSpan elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(started);
-            if (!synthesis.Applicable || synthesis.Program is null)
+            if (synthesis.Candidates is null)
+                throw new InvalidOperationException($"Candidate source '{source.Name}' returned a null candidate collection.");
+            if (synthesis.Candidates.Count == 0)
             {
-                reports.Add(new(pass.Strategy, 0, 0, 0, false, 0, false,
-                    synthesis.EstimatedBytes, elapsed, synthesis.Reason ?? "Pass did not produce a candidate."));
+                reports.Add(new(source.Name, 0, 0, 0, false, 0, false,
+                    null, elapsed, synthesis.NotApplicableReason ?? "Source did not produce a candidate."));
                 continue;
             }
-            Evaluate(pass.Strategy, synthesis.Program, image, exactCandidates, reports,
-                synthesis.EstimatedBytes, elapsed);
+            foreach (SicCandidateProposal proposal in synthesis.Candidates)
+            {
+                if (proposal is null)
+                    throw new InvalidOperationException($"Candidate source '{source.Name}' returned a null proposal.");
+                if (evaluations.Count >= _limits.MaximumCandidateCount)
+                    throw new InvalidOperationException($"Candidate count exceeds the configured limit of {_limits.MaximumCandidateCount}.");
+                proposal.Validate();
+                if (!strategies.Add(proposal.Strategy))
+                    throw new InvalidOperationException($"Candidate strategy '{proposal.Strategy}' is not unique.");
+                SicCandidateEvaluation evaluation = _evaluator.Evaluate(proposal, context, elapsed);
+                evaluations.Add(evaluation);
+                reports.Add(ToReport(evaluation));
+            }
         }
 
-        MaterializedCandidate best = exactCandidates.MinBy(candidate => candidate.Bytes.Length)
+        SicCandidateEvaluation best = _selectionPolicy.Select(evaluations)
             ?? throw new InvalidOperationException("No exact SIC candidate could be generated within the active profile.");
-        if (sourceByteLength is int sourceBytes && best.Bytes.Length >= sourceBytes)
+        if (!best.Exact || !evaluations.Contains(best))
+            throw new InvalidOperationException("The Exact Core selection policy must return an evaluated exact candidate.");
+        byte[] bestBytes = best.SerializedBytes!;
+        SicProgram bestProgram = best.MaterializedProgram!;
+        if (sourceByteLength is int sourceBytes && bestBytes.Length >= sourceBytes)
             return new(false, null, null,
-                $"Best exact SIC candidate '{best.Strategy}' ({best.Bytes.Length} bytes) is not smaller than source raster ({sourceBytes} bytes).",
-                best.Program.Instructions.Count, best.Strategy, reports);
-        return new(true, best.Program, best.Bytes,
-            $"Selected smallest exact candidate '{best.Strategy}' ({best.Bytes.Length} bytes).",
-            best.Program.Instructions.Count, best.Strategy, reports);
+                $"Best exact SIC candidate '{best.Proposal.Strategy}' ({bestBytes.Length} bytes) is not smaller than source raster ({sourceBytes} bytes).",
+                bestProgram.Instructions.Count, best.Proposal.Strategy, reports);
+        return new(true, bestProgram, bestBytes,
+            $"Selected exact candidate '{best.Proposal.Strategy}' ({bestBytes.Length} bytes).",
+            bestProgram.Instructions.Count, best.Proposal.Strategy, reports);
     }
 
-    private static void Evaluate(string strategy, SicProgram program, SicImage source,
-        List<MaterializedCandidate> exactCandidates, List<SicCompilationCandidate> reports,
-        int? estimatedBytes, TimeSpan synthesisElapsed)
+    private static IReadOnlyList<ISicSynthesisPass> ValidatePasses(IEnumerable<ISicSynthesisPass> passes)
     {
-        long verificationStarted = System.Diagnostics.Stopwatch.GetTimestamp();
-        byte[] bytes = new SicBinarySerializer().Serialize(program);
-        SicProgram emittedProgram = new SicBinaryLoader().Load(bytes);
-        ValidationResult validation = new SicProgramValidator().Validate(emittedProgram);
-        if (!validation.IsValid)
-        {
-            TimeSpan invalidElapsed = synthesisElapsed + System.Diagnostics.Stopwatch.GetElapsedTime(verificationStarted);
-            reports.Add(new(strategy, bytes.Length, program.Instructions.Count, program.SymbolTable.Count, false,
-                program.PatternTable.Count, true, estimatedBytes, invalidElapsed,
-                $"Candidate is not SIC Exact Core conforming: {string.Join("; ", validation.Errors)}"));
-            return;
-        }
-        SicImage rendered = new SicRenderer().Render(
-            emittedProgram.Header.CanvasWidth, emittedProgram.Header.CanvasHeight,
-            emittedProgram.Instructions, emittedProgram.SymbolTable, emittedProgram.PatternTable);
-        bool dimensionsMatch = source.Width == rendered.Width && source.Height == rendered.Height;
-        bool exact = dimensionsMatch && source.Pixels.SequenceEqual(rendered.Pixels);
-        TimeSpan elapsed = synthesisElapsed + System.Diagnostics.Stopwatch.GetElapsedTime(verificationStarted);
-        reports.Add(new(strategy, bytes.Length, program.Instructions.Count, program.SymbolTable.Count, exact,
-            program.PatternTable.Count, true, estimatedBytes, elapsed,
-            exact ? null : dimensionsMatch
-                ? "Serialized candidate did not reproduce the canonical RGBA8 raster exactly."
-                : $"Candidate canvas {rendered.Width}x{rendered.Height} does not match source canvas {source.Width}x{source.Height}."));
-        if (exact) exactCandidates.Add(new(strategy, emittedProgram, bytes));
+        ArgumentNullException.ThrowIfNull(passes);
+        ISicSynthesisPass[] materialized = passes.ToArray();
+        if (materialized.Length == 0) throw new ArgumentException("At least one synthesis pass is required.", nameof(passes));
+        if (materialized.Any(pass => pass is null)) throw new ArgumentException("Synthesis passes cannot contain null.", nameof(passes));
+        if (materialized.Any(pass => string.IsNullOrWhiteSpace(pass.Strategy)))
+            throw new ArgumentException("Synthesis pass strategy names cannot be empty.", nameof(passes));
+        if (materialized.Select(pass => pass.Strategy).Distinct(StringComparer.Ordinal).Count() != materialized.Length)
+            throw new ArgumentException("Synthesis pass strategy names must be unique.", nameof(passes));
+        return materialized;
     }
+
+    private static SicCompilationCandidate ToReport(SicCandidateEvaluation evaluation) => new(
+        evaluation.Proposal.Strategy,
+        evaluation.SerializedBytes?.Length ?? 0,
+        evaluation.Proposal.Program.Instructions.Count,
+        evaluation.Proposal.Program.SymbolTable.Count,
+        evaluation.Exact,
+        evaluation.Proposal.Program.PatternTable.Count,
+        true,
+        evaluation.Proposal.EstimatedBytes,
+        evaluation.Elapsed,
+        evaluation.RejectionReason,
+        evaluation.Fidelity,
+        evaluation.Proposal.Description);
 
     private static SicProgram BuildRectangleProgram(SicImage image)
     {
@@ -255,8 +294,6 @@ public sealed class SicRasterCompiler
 
     private readonly record struct RunKey(int X, int Width, SicColor Color);
     private sealed class ActiveRectangle(int startY) { public int StartY { get; } = startY; public int Height { get; set; } = 1; }
-    private sealed record MaterializedCandidate(string Strategy, SicProgram Program, byte[] Bytes);
-
     private sealed class MergedRectanglesPass : ISicSynthesisPass
     {
         public string Strategy => "merged-rectangles";
