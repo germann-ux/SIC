@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Domain/FunctionalSemantics.fs" />
+    <Compile Include="Domain/FunctionalRules.fs" />
+    <Compile Include="IR/CompiledFunctionalExpression.fs" />
+    <Compile Include="IR/FunctionalContractMapping.fs" />
+    <Compile Include="IR/FunctionalCanonicalForm.fs" />
+    <Compile Include="Services/FunctionalExpressionCompiler.fs" />
+    <Compile Include="Services/FunctionalEvaluator.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SIC.Functional.Contracts\SIC.Functional.Contracts.csproj" />
+  </ItemGroup>
+</Project>
