@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\SIC.Contracts\SIC.Contracts.csproj" />
+    <ProjectReference Include="..\SIC.Core.FSharp\SIC.Core.FSharp.fsproj" />
     <ProjectReference Include="..\SIC.Format\SIC.Format.csproj" />
     <ProjectReference Include="..\SIC.Rendering\SIC.Rendering.csproj" />
     <ProjectReference Include="..\SIC.Validation\SIC.Validation.csproj" />

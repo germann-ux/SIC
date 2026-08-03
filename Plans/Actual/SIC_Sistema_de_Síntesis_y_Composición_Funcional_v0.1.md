@@ -2,7 +2,7 @@
 
 **Estado:** Plan de implementación experimental, condicionado por gates
 **Nombre oficial del proyecto:** SIC — *Sucesión Image Codec*
-**Versión del documento:** 0.1
+**Versión del documento:** 0.2
 **Código de referencia:** rama actual, .NET 8, SIC Exact Core v0.1
 **Última revisión:** 2026-08-03
 **Dictamen:** implementar como laboratorio opt-in; no modificar todavía el formato estable
@@ -34,8 +34,10 @@ El diseño parte de estas realidades del código, no de una arquitectura hipoté
 - `SicImage` es el raster canónico RGBA8 y aplica composición `source-over`.
 - `SicFormatSelector` toma la decisión final con tamaños medidos de SIC, PNG y WebP lossless.
 - `SicBenchmarkRunner` ya mide tamaño, fidelidad, tiempo, asignaciones, throughput y hashes, pero no trabajo funcional determinista.
+- `SIC.Core.FSharp` ya implementa el núcleo semántico interno de Exact Core mediante una DU encapsulada, reglas puras, mapeo explícito desde/hacia `SIC.Contracts` y normalización defensiva.
+- `SIC.Runtime` consume `SIC.Core.FSharp` únicamente mediante `SemanticProgramNormalizer`; la DU y el mapper no forman parte de la API pública C#.
 
-Consecuencia: las tandas 1–4 no cambiarán `SIC.Contracts`, `SIC.Format`, `SIC.Validation`, `SIC.Runtime`, `SIC.Rendering` ni los bytes de Exact Core. La funcionalidad vivirá en proyectos experimentales separados.
+Consecuencia: las tandas 1–4 no cambiarán `SIC.Contracts`, `SIC.Core.FSharp`, `SIC.Format`, `SIC.Validation`, `SIC.Runtime`, `SIC.Rendering` ni los bytes de Exact Core. La funcionalidad vivirá en proyectos experimentales separados y repetirá la misma frontera arquitectónica: contratos interoperables en C# y semántica rica encapsulada en F#. El experimento no ampliará la DU de Exact Core con nodos funcionales.
 
 ## 3. Decisiones cerradas para el MVP
 
@@ -106,11 +108,26 @@ src/
       FunctionalCandidateMetrics.cs
       FunctionalErrorVector.cs
       FunctionalWorkEstimate.cs
+      FunctionalCompilationResult.cs
+
+  SIC.Functional.Core.FSharp/
+    SIC.Functional.Core.FSharp.fsproj
+    Domain/
+      FunctionalSemantics.fs
+      FunctionalRules.fs
+    IR/
+      FunctionalContractMapping.fs
+      FunctionalCanonicalForm.fs
+      CompiledFunctionalExpression.fs
+    Services/
+      FunctionalProgramValidator.fs
+      FunctionalCanonicalizer.fs
+      FunctionalExpressionCompiler.fs
+      FunctionalRenderWorkCounter.fs
+      FunctionalEvaluator.fs
 
   SIC.Functional.Rendering/
     SIC.Functional.Rendering.csproj
-    FunctionalEvaluator.cs
-    FunctionalWorkCounter.cs
     FunctionalRasterizer.cs
     FunctionalCoveragePolicy.cs
 
@@ -132,7 +149,6 @@ src/
       BoundedParameterOptimizer.cs
       FunctionalQuantizer.cs
     Composition/
-      FunctionalCanonicalizer.cs
       FunctionalCandidateComposer.cs
       FunctionalCandidatePruner.cs
     Cost/
@@ -149,6 +165,7 @@ src/
 ```text
 tests/
   SIC.Functional.Contracts.Tests/
+  SIC.Functional.Core.Tests/
   SIC.Functional.Rendering.Tests/
   SIC.Functional.Synthesis.Tests/
   SIC.Functional.Integration.Tests/
@@ -162,17 +179,23 @@ Los nombres anteriores constituyen el mapa físico previsto; no obligan a crear 
 SIC.Functional.Contracts
   -> SIC.Contracts
 
+SIC.Functional.Core.FSharp
+  -> SIC.Functional.Contracts
+
 SIC.Functional.Rendering
   -> SIC.Functional.Contracts
+  -> SIC.Functional.Core.FSharp
   -> SIC.Rendering
 
 SIC.Functional.Synthesis
   -> SIC.Functional.Contracts
+  -> SIC.Functional.Core.FSharp
   -> SIC.Functional.Rendering
   -> SIC.Rendering
 
 SIC.Functional.Benchmarking
   -> SIC.Functional.Contracts
+  -> SIC.Functional.Core.FSharp
   -> SIC.Functional.Synthesis
   -> SIC.Functional.Rendering
   -> SIC.Compiler / SIC.Benchmarking (solo para baselines)
@@ -182,6 +205,9 @@ Reglas:
 
 - Ningún proyecto estable depende de un proyecto `SIC.Functional.*` en las tandas 1–4.
 - `Contracts` no depende de synthesis, renderer, formato ni runtime.
+- `SIC.Functional.Contracts` contiene exclusivamente la frontera pública C#; no expone DU, `FSharpOption`, `FSharpResult`, listas F# ni funciones curried.
+- `SIC.Functional.Core.FSharp` depende de los contratos funcionales, nunca al revés. Su DU, forma canónica y mapper son internos; solo expone servicios nominales y acotados consumibles desde C#.
+- `SIC.Core.FSharp` permanece reservado a Exact Core. No debe convertirse en un proyecto contenedor genérico ni depender de `SIC.Functional.*`.
 - Synthesis no conoce bytes `FUNC` ni opcodes SIC futuros.
 - El evaluator y rasterizador no realizan fitting ni búsqueda.
 - Las optimizaciones no pueden cambiar la salida definida por el rasterizador de referencia.
@@ -189,13 +215,15 @@ Reglas:
 
 ### 4.3 Integración con la solución
 
-Cada proyecto creado se añadirá a `SIC.sln`. Los tests usarán el `tests/Directory.Build.props` vigente. No se añadirán paquetes externos salvo decisión documentada: el primer optimizer debe implementarse con BCL y límites explícitos para conservar auditabilidad y reproducibilidad.
+Cada proyecto creado se añadirá a `SIC.sln`. En los `.fsproj`, el orden de `<Compile Include>` deberá respetar explícitamente dominio → IR → servicios. Los tests usarán el `tests/Directory.Build.props` vigente y probarán el núcleo F# a través de sus servicios públicos, sin hacer pública la DU mediante `InternalsVisibleTo`. No se añadirán paquetes externos salvo decisión documentada: el primer optimizer debe implementarse con BCL y límites explícitos para conservar auditabilidad y reproducibilidad.
 
 ## 5. Contratos físicos
 
 Las firmas siguientes fijan responsabilidades; podrán ajustarse de forma compatible durante su tanda, pero no fusionar capas.
 
-### 5.1 IR inmutable y topológica
+### 5.1 Contrato C# inmutable y representación semántica F#
+
+Los tipos C# de esta sección constituyen el contrato interoperable, no la representación semántica de ejecución. Replican deliberadamente el patrón ya implementado por `SIC.Contracts` + `SIC.Core.FSharp`: datos públicos nominales y fáciles de serializar en C#, con una DU F# interna como fuente de verdad para aridad, tipos, canonicalización y evaluación.
 
 ```csharp
 public enum FunctionalValueType : byte { Scalar, Vec2 }
@@ -248,6 +276,10 @@ Invariantes verificadas al construir/canonicalizar:
 - ninguna propiedad de complejidad aportada por el productor se considera confiable: se deriva del DAG.
 
 `CreateValidated` materializa y copia `nodes`, cada colección `Inputs` y `parameters` a `ImmutableArray`; nunca conserva una lista suministrada por el productor. Toda transformación crea una expresión nueva por la misma fábrica. Así, el DAG validado no puede cambiar después de calcular tipos, hash o presupuesto. Los valores de estilo y regiones aplicables siguen la misma regla de copia defensiva.
+
+La fábrica comprueba invariantes de frontera (nulos, conteos, índices representables y copias defensivas), pero delega las reglas semánticas al servicio público nominal `FunctionalExpressionCompiler` de `SIC.Functional.Core.FSharp`. Este realiza el mapeo explícito a una DU interna, deriva tipos/profundidad/trabajo y canonicaliza. Un fallo vuelve como un `FunctionalCompilationResult` definido en C#; nunca cruza la frontera como `FSharpResult`, excepción de pattern matching o caso de la DU.
+
+El resultado correcto contiene un `CompiledFunctionalExpression` opaco: una clase nominal consumible desde C# que no expone casos F#, nodos mutables ni almacenamiento interno. `FunctionalEvaluator` vive en el núcleo F# y acepta exclusivamente ese handle compilado; de esta forma ningún DAG se interpreta o rasteriza antes de atravesar el mapper y la validación semántica. Los contratos inválidos permanecen fuera de la DU, igual que en la normalización actual de Exact Core.
 
 `FunctionalExpression` no se incorporará a `SicProgram` antes de la tanda 5.
 
@@ -386,25 +418,18 @@ Cada familia:
 ### 5.6 Evaluación y rasterización
 
 ```csharp
-public sealed class FunctionalEvaluator
-{
-    public float EvaluateScalar(
-        FunctionalExpression expression, float x, float y, float t,
-        FunctionalRenderWorkCounter counter);
-}
-
 public sealed class FunctionalRasterizer
 {
     public SicImage RasterizeMask(
         uint canvasWidth, uint canvasHeight,
-        FunctionalExpression expression,
+        CompiledFunctionalExpression expression,
         FunctionalApplication application,
         FunctionalCoveragePolicy coverage,
         FunctionalRenderWorkCounter counter);
 }
 ```
 
-El evaluator es iterativo, nunca recursivo. Preasigna un buffer acotado por nodos, rechaza no finitos y cobra trabajo antes de cada operación. El rasterizador recibe la misma `FunctionalApplication` almacenada en el candidato; no se le pasa color o grosor por una vía lateral. El rasterizador solo visita la intersección `bounds ∩ canvas`, evalúa centros de píxel en la primera tanda y usa `SicImage.BlendPixel` para mantener `source-over`.
+`FunctionalEvaluator`, implementado en F#, es iterativo, nunca recursivo. Preasigna un buffer acotado por nodos, rechaza no finitos y cobra trabajo antes de cada operación. El rasterizador C# solo recibe un `CompiledFunctionalExpression` producido por el núcleo semántico y la misma `FunctionalApplication` almacenada en el candidato; no se le pasa color o grosor por una vía lateral. El rasterizador solo visita la intersección `bounds ∩ canvas`, evalúa centros de píxel en la primera tanda y usa `SicImage.BlendPixel` para mantener `source-over`.
 
 ### 5.7 Orquestación
 
@@ -414,7 +439,7 @@ El evaluator es iterativo, nunca recursivo. Preasigna un buffer acotado por nodo
 2. enumerar familias habilitadas en orden estable;
 3. ajustar con presupuesto;
 4. cuantizar;
-5. validar, canonicalizar, calcular presupuesto estático y deduplicar;
+5. mapear al núcleo F#, validar, canonicalizar, compilar, calcular presupuesto estático y deduplicar;
 6. rechazar cualquier DAG/estilo fuera de contrato o presupuesto;
 7. rasterizar la representación ya validada y medir calidad/trabajo dinámico;
 8. verificar que el trabajo dinámico no excede la cota y rechazar por calidad;
@@ -438,7 +463,7 @@ Family.Fit --> expresión cruda + conteos de búsqueda
 Quantizer --> expresión cuantizada
         |
         v
-Canonicalizer/validator --> DAG tipado, finito y presupuestado
+F# mapper/compiler --> handle opaco, canónico, tipado, finito y presupuestado
         |
         v
 Reference Rasterizer --> SicImage candidato + trabajo dinámico
@@ -480,16 +505,18 @@ Cada tanda es un lote integrable. Las tareas marcadas como gate son condiciones 
 
 **Cambios físicos**
 
-- Crear `SIC.Functional.Contracts`, `SIC.Functional.Rendering`, un `SIC.Functional.Synthesis` mínimo y sus proyectos de tests.
-- Implementar IR mínima, validación topológica, perfiles conservadores, work counter y evaluator iterativo.
+- Crear `SIC.Functional.Contracts`, `SIC.Functional.Core.FSharp`, `SIC.Functional.Rendering`, un `SIC.Functional.Synthesis` mínimo y sus proyectos de tests.
+- Implementar el contrato C# mínimo y su DU F# interna, mapper total para contratos válidos, validación topológica, perfiles conservadores, work counter y evaluator F# iterativo.
 - Implementar `CircleSdf`, suma, resta, multiplicación, mínimo, máximo y absoluto; reservar sin habilitar los opcodes posteriores solo si su semántica ya está probada.
 - Implementar raster de máscara con cobertura binaria en centros de píxel.
-- Implementar `FunctionalQuantizer` y `FunctionalCanonicalizer` directamente en el proyecto mínimo `SIC.Functional.Synthesis`; la tanda 2 amplía ese mismo proyecto sin mover tipos entre ensamblados.
+- Implementar `FunctionalQuantizer` en el proyecto mínimo `SIC.Functional.Synthesis` y `FunctionalCanonicalizer` en `SIC.Functional.Core.FSharp`; la tanda 2 amplía esos mismos proyectos sin mover tipos entre ensamblados.
 - Añadir vectores sintéticos de círculo, línea implícita y casos frontera.
 
 **Pruebas mínimas**
 
 - unidad por opcode, aridad, tipo, índices, profundidad y no finitos;
+- round-trip C# → DU F# → forma canónica pública para todos los opcodes habilitados, probado mediante servicios públicos sin exponer la DU;
+- contratos opcode/payload incompatibles no ingresan en la DU y producen errores estructurados deterministas;
 - property tests deterministas generados internamente, sin dependencia obligatoria de paquete;
 - la cota estática nunca subestima el contador dinámico;
 - bounds fuera/parcialmente dentro del canvas;
@@ -502,6 +529,7 @@ Cada tanda es un lote integrable. Las tareas marcadas como gate son condiciones 
 - cero `NaN`, infinito, ciclos o referencias futuras aceptados;
 - los golden mínimos de círculo centrado con radio entero, semiplano de línea implícita y bounds recortados reproducen exactamente su máscara RGBA8 esperada (`DifferentPixels == 0` y error cero); informar un error sin alcanzar estos oráculos no supera el gate;
 - ningún proyecto estable referencia los proyectos funcionales.
+- ninguna API pública funcional expone tipos de representación de `FSharp.Core` ni permite construir un handle compilado sin validación.
 
 **No incluido:** extracción de imágenes reales, composición, CLI, formato.
 
@@ -579,7 +607,7 @@ Cada tanda es un lote integrable. Las tareas marcadas como gate son condiciones 
 - Introducir, solo entonces, evaluación `Vec2` y `RasterizeCurve`; fijar muestreo/subdivisión de curvas y un único patrón de antialiasing de submuestras enteras/racionales, documentando bordes inclusivos, grosor, fill rule, cobertura y conversión a RGBA8.
 - Formalizar redondeo `float32`, cero con signo, subnormales, comparación SDF, saturación y no finitos.
 - Añadir clipping, transformaciones permitidas y composición compatibles con el renderer SIC, sin modificarlo.
-- Añadir validador estático completo y contador dinámico de defensa.
+- Completar `FunctionalProgramValidator` y `FunctionalExpressionCompiler` en el núcleo F#, además del contador dinámico de defensa; no duplicar reglas semánticas en el rasterizador C#.
 - Incorporar fuzzing de DAG, máscaras, bounds, parámetros extremos y presupuestos.
 - Optimizar solo después de golden tests; cualquier ruta optimizada se compara diferencialmente con el evaluator escalar.
 - Medir evaluator y rasterizador por separado en .NET: MPix/s, asignaciones, static/dynamic work units.
@@ -654,8 +682,9 @@ Publicar una decisión `integrar`, `reducir`, `mantener experimental` o `abandon
 
 | Responsabilidad | Dueño | No debe hacer |
 |---|---|---|
-| IR, perfiles y resultados | `SIC.Functional.Contracts` | evaluar, ajustar o serializar |
-| Evaluar DAG y rasterizar | `SIC.Functional.Rendering` | descubrir estructura o elegir candidato |
+| Contratos C# interoperables, perfiles y resultados | `SIC.Functional.Contracts` | contener DU, evaluar, ajustar o serializar |
+| DU interna, mapeo, reglas, canonicalización, validación y evaluación del DAG | `SIC.Functional.Core.FSharp` | exponer la DU o depender de synthesis/rendering |
+| Rasterizar el handle semántico validado | `SIC.Functional.Rendering` | reinterpretar el contrato crudo, descubrir estructura o elegir candidato |
 | Regiones, fitting, composición, coste | `SIC.Functional.Synthesis` | interpretar bytes o modificar renderer estable |
 | Medición y reporte | `SIC.Functional.Benchmarking` | alterar decisiones para mejorar resultados |
 | Bytes funcionales futuros | `SIC.Functional.Format` | validar semántica completa o renderizar |
@@ -668,6 +697,7 @@ Publicar una decisión `integrar`, `reducir`, `mantener experimental` o `abandon
 ### Unitarias
 
 - aridad, tipos, topología, profundidad, canonicalización y hashing;
+- mapeo completo entre contrato C# e IR F#, encapsulamiento de la DU y errores estructurados de frontera;
 - cada opcode en valores normales y frontera;
 - cuantización y fitting de casos exactos/degenerados;
 - métricas con alfa/transparencia;

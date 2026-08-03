@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Domain/InstructionSemantics.fs" />
+    <Compile Include="Domain/SemanticRules.fs" />
+    <Compile Include="IR/ContractMapping.fs" />
+    <Compile Include="Services/ProgramNormalizer.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SIC.Contracts\SIC.Contracts.csproj" />
+  </ItemGroup>
+</Project>
