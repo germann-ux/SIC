@@ -43,10 +43,10 @@ Consecuencia: las tandas 1–4 no cambiarán `SIC.Contracts`, `SIC.Format`, `SIC
 
 El MVP investigará únicamente:
 
-- ajuste de línea y curva cuadrática paramétrica;
+- ajuste de campos implícitos de línea y curva cuadrática;
 - SDF de círculo, rectángulo y segmento;
 - unión, intersección y diferencia binarias duras;
-- expresiones escalares y `Vec2` en DAG topológico;
+- expresiones escalares en el MVP y `Vec2` únicamente cuando la tanda 4 incorpore curvas paramétricas;
 - constantes y parámetros `float32` finitos;
 - cobertura binaria primero y antialiasing fijo después;
 - regiones rectangulares y máscaras binarias deterministas;
@@ -210,15 +210,32 @@ public enum FunctionalOpcode : byte
 public sealed record FunctionalNode(
     FunctionalOpcode Opcode,
     FunctionalValueType OutputType,
-    IReadOnlyList<ushort> Inputs,
+    ImmutableArray<ushort> Inputs,
     float Immediate = 0);
 
-public sealed record FunctionalExpression(
-    IReadOnlyList<FunctionalNode> Nodes,
-    IReadOnlyList<float> Parameters,
-    ushort RootNode,
-    FunctionalValueType OutputType,
-    FunctionalBounds EvaluationBounds);
+public sealed class FunctionalExpression
+{
+    private FunctionalExpression(
+        ImmutableArray<FunctionalNode> nodes,
+        ImmutableArray<float> parameters,
+        ushort rootNode,
+        FunctionalValueType outputType,
+        FunctionalBounds evaluationBounds) { /* asignación */ }
+
+    public ImmutableArray<FunctionalNode> Nodes { get; }
+    public ImmutableArray<float> Parameters { get; }
+    public ushort RootNode { get; }
+    public FunctionalValueType OutputType { get; }
+    public FunctionalBounds EvaluationBounds { get; }
+
+    public static FunctionalExpression CreateValidated(
+        IEnumerable<FunctionalNode> nodes,
+        IEnumerable<float> parameters,
+        ushort rootNode,
+        FunctionalValueType outputType,
+        FunctionalBounds evaluationBounds,
+        FunctionalSearchLimits limits) { /* copia + validación */ }
+}
 ```
 
 Invariantes verificadas al construir/canonicalizar:
@@ -230,6 +247,8 @@ Invariantes verificadas al construir/canonicalizar:
 - profundidad, nodos, parámetros y fan-out respetan el perfil;
 - ninguna propiedad de complejidad aportada por el productor se considera confiable: se deriva del DAG.
 
+`CreateValidated` materializa y copia `nodes`, cada colección `Inputs` y `parameters` a `ImmutableArray`; nunca conserva una lista suministrada por el productor. Toda transformación crea una expresión nueva por la misma fábrica. Así, el DAG validado no puede cambiar después de calcular tipos, hash o presupuesto. Los valores de estilo y regiones aplicables siguen la misma regla de copia defensiva.
+
 `FunctionalExpression` no se incorporará a `SicProgram` antes de la tanda 5.
 
 ### 5.2 Región y candidato
@@ -237,21 +256,44 @@ Invariantes verificadas al construir/canonicalizar:
 ```csharp
 public readonly record struct FunctionalBounds(int X, int Y, int Width, int Height);
 
-public sealed record FunctionalRegion(
-    string Id,
-    FunctionalBounds Bounds,
-    ReadOnlyMemory<byte> CoverageMask);
+public sealed class FunctionalRegion
+{
+    private readonly ImmutableArray<byte> _coverageMask;
+    public string Id { get; }
+    public FunctionalBounds Bounds { get; }
+    public ReadOnlySpan<byte> CoverageMask => _coverageMask.AsSpan();
+    public static FunctionalRegion Create(
+        string id, FunctionalBounds bounds, ReadOnlySpan<byte> coverageMask)
+        => throw new NotImplementedException(); // valida y copia
+}
+
+public enum FunctionalApplicationMode : byte { FillMask, StrokeCurve }
+public enum FunctionalFillRule : byte { NonZero, EvenOdd }
+
+public sealed class FunctionalApplication
+{
+    public FunctionalApplicationMode Mode { get; }
+    public SicColor Color { get; }
+    public float StrokeWidth { get; }
+    public FunctionalFillRule FillRule { get; }
+
+    public static FunctionalApplication Create(
+        FunctionalApplicationMode mode, SicColor color,
+        float strokeWidth, FunctionalFillRule fillRule)
+        => throw new NotImplementedException(); // valida y crea valor inmutable
+}
 
 public sealed record FunctionalCandidate(
     string Family,
     FunctionalRegion Region,
     FunctionalExpression Expression,
     FunctionalExpression QuantizedExpression,
+    FunctionalApplication Application,
     FunctionalCandidateMetrics Metrics,
-    IReadOnlyList<string> RejectionReasons);
+    ImmutableArray<string> RejectionReasons);
 ```
 
-La máscara usa un byte por píxel (`0` o `255`) durante el laboratorio. Debe validar longitud `Width * Height` con aritmética comprobada. `Id` se deriva de orden de exploración y geometría, nunca de GUID ni reloj.
+La máscara usa un byte por píxel (`0` o `255`) durante el laboratorio. `Create` valida `Width * Height` con aritmética comprobada y copia el span; ningún productor conserva acceso mutable al almacenamiento. `Id` se deriva de orden de exploración y geometría, nunca de GUID ni reloj. `FunctionalApplication` contiene todo el estado necesario para reproducir el candidato: modo, RGBA, grosor y fill rule. La aplicación participa en validación, canonicalización, hash y coste; `StrokeWidth` debe ser finito y solo puede ser distinto de cero en `StrokeCurve`.
 
 ### 5.3 Calidad, coste y trabajo
 
@@ -264,7 +306,15 @@ public sealed record FunctionalErrorVector(
     double CoverageError,
     double BoundaryError);
 
-public sealed record FunctionalWorkEstimate(
+public sealed record FunctionalCompileWork(
+    ulong ExtractionUnits,
+    ulong FittingUnits,
+    ulong QuantizationUnits,
+    ulong CanonicalizationUnits,
+    ulong CompositionUnits,
+    ulong TotalUnits);
+
+public sealed record FunctionalRenderWork(
     ulong StaticUnits,
     ulong DynamicUnits,
     int EvaluatedSamples,
@@ -272,15 +322,17 @@ public sealed record FunctionalWorkEstimate(
 
 public sealed record FunctionalCandidateMetrics(
     int EstimatedBytes,
+    FunctionalArtifactScope EstimateScope,
     FunctionalErrorVector Error,
-    FunctionalWorkEstimate Work,
+    FunctionalCompileWork CompileWork,
+    FunctionalRenderWork RenderWork,
     int SearchIterations,
     int ExploredCandidates,
     int PrunedCandidates,
     TimeSpan ObservedElapsed);
 ```
 
-`ObservedElapsed` es diagnóstica y no participa en decisiones deterministas. La estimación estática debe ser mayor o igual al trabajo dinámico. Todo producto/suma de conteos usa aritmética checked o saturación explícita a rechazo.
+`ObservedElapsed` es diagnóstica y no participa en decisiones deterministas. `CompileWork` cobra extracción, intentos de fitting, cuantización, canonicalización y composición con pesos enteros versionados por operación; `RenderWork` separa la cota estática del conteo ejecutado. La estimación estática de render debe ser mayor o igual al trabajo dinámico. `EstimateScope` distingue `RegionalPayload`, `SingleRegionFullCanvas` y `ComposedFullCanvas`; nunca se comparan tamaños con scopes diferentes. Todo producto/suma de conteos usa aritmética checked o saturación explícita a rechazo.
 
 ### 5.4 Perfiles y límites
 
@@ -303,16 +355,29 @@ public interface IFunctionalFamily
     FunctionalFitResult Fit(FunctionalFitContext context);
 }
 
+public sealed class FunctionalRasterSnapshot
+{
+    private readonly ImmutableArray<byte> _rgba;
+    public uint Width { get; }
+    public uint Height { get; }
+    public ReadOnlySpan<byte> Pixels => _rgba.AsSpan();
+    public static FunctionalRasterSnapshot CopyFrom(SicImage source)
+        => throw new NotImplementedException(); // valida dimensiones y copia RGBA8
+}
+
 public sealed record FunctionalFitContext(
     FunctionalRegion Region,
-    SicImage Source,
+    FunctionalRasterSnapshot Source,
     FunctionalSynthesisProfile Profile,
+    FunctionalCompileWorkCounter WorkCounter,
     CancellationToken CancellationToken);
 ```
 
+`FunctionalSynthesisEngine` crea un único `FunctionalRasterSnapshot` al entrar y tanto las familias como las métricas solo reciben esa vista de lectura. Nadie fuera del snapshot obtiene el arreglo propietario; `SicImage.Clear` y `BlendPixel` no son accesibles a través del contrato.
+
 Cada familia:
 
-- es pura respecto de la fuente;
+- es pura respecto de la fuente inmutable;
 - tiene orden y semillas deterministas;
 - consume un máximo fijo de iteraciones;
 - devuelve expresión cuantizada o razones de descarte;
@@ -325,20 +390,21 @@ public sealed class FunctionalEvaluator
 {
     public float EvaluateScalar(
         FunctionalExpression expression, float x, float y, float t,
-        FunctionalWorkCounter counter);
+        FunctionalRenderWorkCounter counter);
 }
 
 public sealed class FunctionalRasterizer
 {
     public SicImage RasterizeMask(
         uint canvasWidth, uint canvasHeight,
-        FunctionalExpression expression, SicColor color,
+        FunctionalExpression expression,
+        FunctionalApplication application,
         FunctionalCoveragePolicy coverage,
-        FunctionalWorkCounter counter);
+        FunctionalRenderWorkCounter counter);
 }
 ```
 
-El evaluator es iterativo, nunca recursivo. Preasigna un buffer acotado por nodos, rechaza no finitos y cobra trabajo antes de cada operación. El rasterizador solo visita la intersección `bounds ∩ canvas`, evalúa centros de píxel en la primera tanda y usa `SicImage.BlendPixel` para mantener `source-over`.
+El evaluator es iterativo, nunca recursivo. Preasigna un buffer acotado por nodos, rechaza no finitos y cobra trabajo antes de cada operación. El rasterizador recibe la misma `FunctionalApplication` almacenada en el candidato; no se le pasa color o grosor por una vía lateral. El rasterizador solo visita la intersección `bounds ∩ canvas`, evalúa centros de píxel en la primera tanda y usa `SicImage.BlendPixel` para mantener `source-over`.
 
 ### 5.7 Orquestación
 
@@ -348,18 +414,19 @@ El evaluator es iterativo, nunca recursivo. Preasigna un buffer acotado por nodo
 2. enumerar familias habilitadas en orden estable;
 3. ajustar con presupuesto;
 4. cuantizar;
-5. rasterizar y medir;
-6. rechazar por seguridad/calidad;
-7. canonicalizar y deduplicar;
-8. construir el frente de Pareto;
-9. devolver candidatos y reporte, sin emitir `SicProgram`.
+5. validar, canonicalizar, calcular presupuesto estático y deduplicar;
+6. rechazar cualquier DAG/estilo fuera de contrato o presupuesto;
+7. rasterizar la representación ya validada y medir calidad/trabajo dinámico;
+8. verificar que el trabajo dinámico no excede la cota y rechazar por calidad;
+9. construir el frente de Pareto;
+10. devolver candidatos y reporte, sin emitir `SicProgram`.
 
 No implementará un `ISicCandidateSource` hasta existir un backend capaz de materializar una propuesta completa verificable.
 
 ## 6. Flujo de datos y fronteras de confianza
 
 ```text
-SicImage RGBA8 (entrada canónica, inmutable)
+SicImage RGBA8 (entrada pública; se copia inmediatamente a snapshot inmutable)
         |
         v
 RegionExtractor --> regiones/máscaras validadas
@@ -400,7 +467,7 @@ Fronteras obligatorias:
 - DAG inválido, no finito o presupuesto excedido: candidato rechazado antes de rasterizar, o excepción funcional tipada si se viola dentro del evaluator.
 - Bug/invariante imposible: excepción; no usar `try/catch` general para ocultarlo.
 - Colecciones y familias se recorren en orden explícito; no depender del orden de `Dictionary` como contrato.
-- Empates: error, bytes estimados, trabajo, complejidad estructural, nombre ordinal y hash canónico, en ese orden.
+- Tras aplicar restricciones duras y dominancia de Pareto, el desempate usa un orden total: `MaximumChannelError`, `DifferentPixels`, `MeanAbsoluteChannelError`, `CoverageError`, `BoundaryError`, `DifferentPixelRatio`, bytes estimados, `CompileWork.TotalUnits`, `RenderWork.StaticUnits`, nodos, profundidad, nombre ordinal y hash canónico. Cada `double` debe ser finito y normalizado (`-0` a `+0`) antes de comparar; el perfil Exact exige cero en todos los componentes.
 - Tests repetidos comparan expresión canónica, métricas deterministas y RGBA8 byte a byte. Los tiempos de pared quedan excluidos de esa comparación.
 
 ## 8. Tandas de implementación
@@ -413,11 +480,11 @@ Cada tanda es un lote integrable. Las tareas marcadas como gate son condiciones 
 
 **Cambios físicos**
 
-- Crear `SIC.Functional.Contracts`, `SIC.Functional.Rendering` y sus proyectos de tests.
+- Crear `SIC.Functional.Contracts`, `SIC.Functional.Rendering`, un `SIC.Functional.Synthesis` mínimo y sus proyectos de tests.
 - Implementar IR mínima, validación topológica, perfiles conservadores, work counter y evaluator iterativo.
 - Implementar `CircleSdf`, suma, resta, multiplicación, mínimo, máximo y absoluto; reservar sin habilitar los opcodes posteriores solo si su semántica ya está probada.
 - Implementar raster de máscara con cobertura binaria en centros de píxel.
-- Implementar cuantización explícita de parámetros y hash/canonicalización básica.
+- Implementar `FunctionalQuantizer` y `FunctionalCanonicalizer` directamente en el proyecto mínimo `SIC.Functional.Synthesis`; la tanda 2 amplía ese mismo proyecto sin mover tipos entre ensamblados.
 - Añadir vectores sintéticos de círculo, línea implícita y casos frontera.
 
 **Pruebas mínimas**
@@ -433,7 +500,7 @@ Cada tanda es un lote integrable. Las tareas marcadas como gate son condiciones 
 
 - 100 % de vectores repetibles;
 - cero `NaN`, infinito, ciclos o referencias futuras aceptados;
-- al menos un círculo funcional cuantizado reproduce exactamente el oráculo definido o declara su error sin ambigüedad;
+- los golden mínimos de círculo centrado con radio entero, semiplano de línea implícita y bounds recortados reproducen exactamente su máscara RGBA8 esperada (`DifferentPixels == 0` y error cero); informar un error sin alcanzar estos oráculos no supera el gate;
 - ningún proyecto estable referencia los proyectos funcionales.
 
 **No incluido:** extracción de imágenes reales, composición, CLI, formato.
@@ -444,9 +511,9 @@ Cada tanda es un lote integrable. Las tareas marcadas como gate son condiciones 
 
 **Cambios físicos**
 
-- Crear `SIC.Functional.Synthesis` y tests.
+- Ampliar `SIC.Functional.Synthesis` y sus tests creados en la tanda 1.
 - Implementar regiones rectangulares/máscaras y extracción de contorno con orden determinista.
-- Implementar `IFunctionalFamily` para línea, cuadrática y círculo.
+- Implementar `IFunctionalFamily` para campo de línea implícita, campo cuadrático implícito y círculo SDF. Las tres producen escalares y se miden con `RasterizeMask`; las curvas paramétricas `Vec2` quedan fuera hasta que la tanda 4 cierre su muestreo.
 - Implementar optimizer acotado, degeneraciones y cuantización dentro del loop.
 - Centralizar comparación RGBA/coverage/borde en una utilidad funcional compartida; no duplicar otra vez la lógica por runner.
 - Implementar restricciones duras, frente de Pareto y desempate estable.
@@ -465,7 +532,8 @@ Cada tanda es un lote integrable. Las tareas marcadas como gate son condiciones 
 
 - límites de regiones/candidatos/iteraciones comprobados;
 - al menos tres familias positivas en tres resoluciones producen resultados estables;
-- algún caso ahorra al menos 10 % de bytes estimados frente a su alternativa SIC o mejora error sin aumentar bytes/trabajo;
+- el estimador declara y prueba su `EstimateScope`; en esta tanda solo se compara `SingleRegionFullCanvas` contra un `SicProgram` convencional del mismo canvas, incluyendo en ambos fondo, aplicación y overhead de contenedor atribuible. Las estimaciones regionales no sustentan afirmaciones de ahorro;
+- al menos un caso domina a su baseline equivalente en error y trabajo, y el posible ahorro de bytes queda etiquetado como preliminar; el umbral del 10 % se difiere al artefacto completo de la tanda 3;
 - Exact Core conserva todos sus tests.
 
 **Regla de parada:** si ninguna familia aporta una mejora repetible, archivar el experimento; no avanzar a composición para fabricar una victoria.
@@ -482,7 +550,7 @@ Cada tanda es un lote integrable. Las tareas marcadas como gate son condiciones 
 - Limitar composición a profundidad pequeña configurada; podar antes de evaluar duplicados mediante hash estructural.
 - Crear `SIC.Functional.Benchmarking` con salida JSON/CSV/Markdown compatible conceptualmente con el harness existente.
 - Versionar corpus A–J: línea, cuadrática, círculo, perforada, contorno cerrado, gradiente no soportado, textura, irregular, fotografía y DAG adversarial; usar varias resoluciones.
-- Comparar siempre contra mejor SIC Exact Core, PNG y WebP lossless suministrado. Para `BoundedLossy`, etiquetar que esos baselines no están en el mismo régimen de calidad.
+- Comparar siempre, a scope `ComposedFullCanvas`, contra mejor SIC Exact Core, PNG y WebP lossless suministrado. La estimación funcional incluye cabecera/contenedor, recursos de todas las regiones, aplicación y orden de composición; no se mezcla con costes `RegionalPayload`. Para `BoundedLossy`, etiquetar que esos baselines no están en el mismo régimen de calidad.
 
 **Pruebas mínimas**
 
@@ -496,6 +564,7 @@ Cada tanda es un lote integrable. Las tareas marcadas como gate son condiciones 
 
 - no se excede ningún presupuesto aun con casos adversariales;
 - composición aporta valor medible sobre familias simples en más de un caso/resolución;
+- al menos un artefacto funcional completo estimado ahorra 10 % frente al mejor SIC convencional de canvas completo, o mejora error con bytes y trabajos no mayores; la conclusión sigue marcada como estimación hasta existir serialización real;
 - fotografía, ruido y formas ya óptimas se rechazan honestamente;
 - el informe permite reconstruir perfil, corpus, seeds, hashes y baselines.
 
@@ -507,7 +576,7 @@ Cada tanda es un lote integrable. Las tareas marcadas como gate son condiciones 
 
 **Cambios físicos**
 
-- Fijar muestreo de curvas y un único patrón de antialiasing de submuestras enteras/racionales; documentar bordes inclusivos, cobertura y conversión a RGBA8.
+- Introducir, solo entonces, evaluación `Vec2` y `RasterizeCurve`; fijar muestreo/subdivisión de curvas y un único patrón de antialiasing de submuestras enteras/racionales, documentando bordes inclusivos, grosor, fill rule, cobertura y conversión a RGBA8.
 - Formalizar redondeo `float32`, cero con signo, subnormales, comparación SDF, saturación y no finitos.
 - Añadir clipping, transformaciones permitidas y composición compatibles con el renderer SIC, sin modificarlo.
 - Añadir validador estático completo y contador dinámico de defensa.
