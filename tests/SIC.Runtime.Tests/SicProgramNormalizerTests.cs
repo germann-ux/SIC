@@ -1,12 +1,25 @@
 using SIC.Contracts.Enums;
 using SIC.Contracts.Models;
 using SIC.Contracts.Models.Payloads;
+using SIC.Core.FSharp;
 
 namespace SIC.Runtime.Tests;
 
 public sealed class SicProgramNormalizerTests
 {
     private static readonly SicColor Red = new(255, 0, 0, 255);
+
+    [Fact]
+    public void SemanticCore_ExportsOnlyTheContractBasedService()
+    {
+        Type[] exportedTypes = typeof(SemanticProgramNormalizer).Assembly.GetExportedTypes();
+
+        Assert.Contains(typeof(SemanticProgramNormalizer), exportedTypes);
+        Assert.DoesNotContain(exportedTypes, type =>
+            type.Name.Contains("SemanticInstruction", StringComparison.Ordinal) ||
+            type.Name.Contains("SemanticContractMapper", StringComparison.Ordinal) ||
+            type.Name.Contains("SemanticRules", StringComparison.Ordinal));
+    }
 
     [Fact]
     public void Normalize_RoundTripsEverySupportedInstructionContract()
