@@ -158,6 +158,30 @@ public class HardeningAndToolingTests
     }
 
     [Fact]
+    public void Selector_DoesNotSkipExactHorizontalGradientBelowScoreThreshold()
+    {
+        SicColor black = new(0, 0, 0, 255); SicColor white = new(255, 255, 255, 255);
+        SicImage gradient = new SicRenderer().Render(256, 64,
+        [
+            new(SicOpcode.FillLinearGradient, new FillLinearGradientPayload(0, 0, 256, 64, 0.5f, 0.5f, 255.5f, 0.5f, black, white)),
+            new(SicOpcode.End, EndPayload.Instance)
+        ]);
+        SicColor[] colors = Enumerable.Range(0, 256 * 64).Select(index =>
+        {
+            int offset = index * 4;
+            return new SicColor(gradient.Pixels[offset], gradient.Pixels[offset + 1], gradient.Pixels[offset + 2], gradient.Pixels[offset + 3]);
+        }).ToArray();
+        byte[] png = Png(256, 64, colors);
+
+        SicFormatDecision decision = new SicFormatSelector().Select(png);
+
+        Assert.True(decision.StructuralScore < 0.35);
+        Assert.Equal(SicFormatChoice.Sic, decision.Choice);
+        Assert.Equal("linear-gradient", decision.SicStrategy);
+        Assert.True(decision.SicBytes!.Value < decision.PngBytes!.Value);
+    }
+
+    [Fact]
     public void Compiler_CanRepresentPeriodicTilesWithASymbol()
     {
         SicColor[] colors = new SicColor[16 * 16];
