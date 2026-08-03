@@ -18,4 +18,6 @@ module internal FunctionalContractMapping =
         | FunctionalOpcode.Maximum -> Maximum(i 0, i 1)
         | FunctionalOpcode.Absolute -> Absolute(i 0)
         | FunctionalOpcode.CircleSdf -> CircleSdf(i 0, i 1, i 2, i 3, i 4)
+        | FunctionalOpcode.RectangleSdf -> RectangleSdf(i 0, i 1, i 2, i 3, i 4, i 5)
+        | FunctionalOpcode.SegmentSdf -> SegmentSdf(i 0, i 1, i 2, i 3, i 4, i 5, i 6)
         | value -> invalidArg "node" $"Unsupported opcode {value}."

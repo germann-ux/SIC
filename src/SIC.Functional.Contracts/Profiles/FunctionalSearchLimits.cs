@@ -3,7 +3,8 @@ namespace SIC.Functional.Contracts.Profiles;
 public sealed record FunctionalSearchLimits
 {
     public FunctionalSearchLimits(int maximumNodes, int maximumDepth, int maximumParameters, ulong maximumRenderWork,
-        int maximumRegions = 16, int maximumFamiliesPerRegion = 3, int maximumCandidates = 128, int maximumIterations = 256)
+        int maximumRegions = 16, int maximumFamiliesPerRegion = 5, int maximumCandidates = 128, int maximumIterations = 256,
+        int maximumCompositionDepth = 3)
     {
         if (maximumNodes is < 1 or > ushort.MaxValue) throw new ArgumentOutOfRangeException(nameof(maximumNodes));
         if (maximumDepth is < 1 or > ushort.MaxValue) throw new ArgumentOutOfRangeException(nameof(maximumDepth));
@@ -13,6 +14,7 @@ public sealed record FunctionalSearchLimits
         if (maximumFamiliesPerRegion <= 0) throw new ArgumentOutOfRangeException(nameof(maximumFamiliesPerRegion));
         if (maximumCandidates <= 0) throw new ArgumentOutOfRangeException(nameof(maximumCandidates));
         if (maximumIterations <= 0) throw new ArgumentOutOfRangeException(nameof(maximumIterations));
+        if (maximumCompositionDepth is < 1 or > 8) throw new ArgumentOutOfRangeException(nameof(maximumCompositionDepth));
         MaximumNodes = maximumNodes;
         MaximumDepth = maximumDepth;
         MaximumParameters = maximumParameters;
@@ -21,6 +23,7 @@ public sealed record FunctionalSearchLimits
         MaximumFamiliesPerRegion = maximumFamiliesPerRegion;
         MaximumCandidates = maximumCandidates;
         MaximumIterations = maximumIterations;
+        MaximumCompositionDepth = maximumCompositionDepth;
     }
 
     public int MaximumNodes { get; }
@@ -31,6 +34,7 @@ public sealed record FunctionalSearchLimits
     public int MaximumFamiliesPerRegion { get; }
     public int MaximumCandidates { get; }
     public int MaximumIterations { get; }
+    public int MaximumCompositionDepth { get; }
 
     public static FunctionalSearchLimits Conservative() => new(128, 32, 32, 50_000_000);
 }

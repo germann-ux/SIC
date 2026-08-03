@@ -11,4 +11,5 @@ public sealed record FunctionalCandidate(string Family, FunctionalRegion Region,
 public sealed record FunctionalRegionReport(string RegionId, int ExploredCandidates, int PrunedCandidates,
     int SearchIterations, ImmutableArray<FunctionalCandidate> ParetoFrontier, ImmutableArray<string> RejectionReasons);
 
-public sealed record FunctionalSynthesisResult(ImmutableArray<FunctionalRegionReport> Regions, bool LimitsReached);
+public sealed record FunctionalSynthesisResult(ImmutableArray<FunctionalRegionReport> Regions,
+    ImmutableArray<FunctionalCompositionResult> Compositions, bool LimitsReached);

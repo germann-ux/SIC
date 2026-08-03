@@ -12,5 +12,7 @@ type internal ScalarOperation =
     | Maximum of int * int
     | Absolute of int
     | CircleSdf of int * int * int * int * int
+    | RectangleSdf of int * int * int * int * int * int
+    | SegmentSdf of int * int * int * int * int * int * int
 
 type internal SemanticNode = { Operation: ScalarOperation; Depth: int }

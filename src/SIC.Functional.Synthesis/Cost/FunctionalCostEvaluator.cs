@@ -13,6 +13,12 @@ public static class FunctionalCostEvaluator
         return checked(containerHeader + application + bounds + 4 + expression.Parameters.Length * 4 + expression.Nodes.Sum(n => 8 + n.Inputs.Length * 2));
     }
 
+    public static int EstimateRegionalPayload(FunctionalExpression expression)
+    {
+        ArgumentNullException.ThrowIfNull(expression);
+        return checked(16 + 4 + expression.Parameters.Length * 4 + expression.Nodes.Sum(n => 8 + n.Inputs.Length * 2));
+    }
+
     public static bool MeetsQuality(FunctionalCandidate candidate, FunctionalSynthesisProfile profile) =>
         candidate.Metrics.Error.MaximumChannelError <= profile.MaximumChannelError &&
         candidate.Metrics.Error.DifferentPixelRatio <= profile.MaximumDifferentPixelRatio;

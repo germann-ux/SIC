@@ -8,6 +8,7 @@ using SIC.Functional.Core;
 using SIC.Functional.Rendering;
 using SIC.Functional.Synthesis.Analysis;
 using SIC.Functional.Synthesis.Cost;
+using SIC.Functional.Synthesis.Composition;
 using SIC.Functional.Synthesis.Families;
 using SIC.Functional.Synthesis.Fitting;
 using SIC.Rendering;
@@ -18,7 +19,7 @@ public sealed class FunctionalSynthesisEngine
 {
     private readonly IReadOnlyList<IFunctionalFamily> _families;
     public FunctionalSynthesisEngine(IEnumerable<IFunctionalFamily>? families = null) =>
-        _families = (families ?? [new LineFamily(), new QuadraticCurveFamily(), new CircleSdfFamily()])
+        _families = (families ?? [new LineFamily(), new QuadraticCurveFamily(), new CircleSdfFamily(), new RectangleSdfFamily(), new SegmentSdfFamily()])
             .OrderBy(family => family.Name, StringComparer.Ordinal).ToArray();
 
     public FunctionalSynthesisResult Synthesize(SicImage source, FunctionalSynthesisProfile profile, CancellationToken cancellationToken = default)
@@ -60,7 +61,7 @@ public sealed class FunctionalSynthesisEngine
                     var rendered = new FunctionalRasterizer().RasterizeMask(snapshot.Width, snapshot.Height, compile.Expression,
                         FunctionalApplication.Fill(RegionColor(snapshot, region)), FunctionalCoveragePolicy.BinaryPixelCenter, counter);
                     watch.Stop();
-                    var error = FunctionalQualityEvaluator.Compare(snapshot, rendered);
+                    var error = FunctionalQualityEvaluator.CompareRegion(snapshot, rendered, region);
                     ulong staticWork = checked((ulong)region.Bounds.Width * (ulong)region.Bounds.Height * (ulong)compile.Expression.NodeCount);
                     var metrics = new FunctionalCandidateMetrics(FunctionalCostEvaluator.EstimateSingleRegionFullCanvas(expression.value),
                         FunctionalArtifactScope.SingleRegionFullCanvas, error,
@@ -73,7 +74,15 @@ public sealed class FunctionalSynthesisEngine
             }
             reports.Add(new(region.Id, explored, pruned, iterations, FunctionalParetoFrontier.Create(accepted).ToImmutableArray(), reasons.ToImmutableArray()));
         }
-        return new(reports.ToImmutable(), limitReached);
+        var completedReports = reports.ToImmutable();
+        var compositions = ImmutableArray<FunctionalCompositionResult>.Empty;
+        if (completedReports.Length > 0 && completedReports.Length <= profile.Limits.MaximumCompositionDepth &&
+            completedReports.All(report => !report.ParetoFrontier.IsEmpty))
+        {
+            var layers = completedReports.Select(report => report.ParetoFrontier[0]);
+            compositions = [new FunctionalCandidateComposer().Compose(snapshot, layers, profile, cancellationToken)];
+        }
+        return new(completedReports, compositions, limitReached);
     }
 
     private static SicColor RegionColor(FunctionalRasterSnapshot source, FunctionalRegion region)

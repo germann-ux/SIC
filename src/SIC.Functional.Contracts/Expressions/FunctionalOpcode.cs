@@ -12,7 +12,9 @@ public enum FunctionalOpcode : byte
     Minimum,
     Maximum,
     Absolute,
-    CircleSdf
+    CircleSdf,
+    RectangleSdf,
+    SegmentSdf
 }
 
 public enum FunctionalValueType : byte

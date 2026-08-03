@@ -1,0 +1,35 @@
+using SIC.Functional.Contracts.Profiles;
+
+namespace SIC.Functional.Benchmarking.Tests;
+
+public sealed class FunctionalBenchmarkRunnerTests
+{
+    [Fact]
+    public void VersionedCorpusAndReportsAreReproducible()
+    {
+        var corpus = FunctionalCorpus.Create(16, 42);
+        Assert.Equal("ABCDEFGHIJ", string.Concat(corpus.Select(value => value.Id)));
+        var runner = new FunctionalBenchmarkRunner();
+        var baseline = new FunctionalBaselineSizes(500, 400, 450);
+        var first = runner.Run("C", corpus[2].Image, baseline, FunctionalSynthesisProfile.ConservativeExact(), 42);
+        var second = runner.Run("C", corpus[2].Image, baseline, FunctionalSynthesisProfile.ConservativeExact(), 42);
+        Assert.Equal(first.SourceSha256, second.SourceSha256);
+        Assert.Equal(first.CanonicalHash, second.CanonicalHash);
+        Assert.True(first.FunctionalEstimatedBytes <= baseline.SicExactBytes * 0.9, "The complete functional estimate should clear the preliminary 10% gate for the circle corpus.");
+        Assert.Contains("ComposedFullCanvas", FunctionalBenchmarkRunner.ToJson(first));
+        Assert.StartsWith("corpus,width", FunctionalBenchmarkRunner.ToCsv(first));
+        Assert.Contains("| Corpus |", FunctionalBenchmarkRunner.ToMarkdown(first));
+    }
+
+    [Fact]
+    public void NoiseAndPhotographProxiesAreRejectedWithinBudgets()
+    {
+        var corpus = FunctionalCorpus.Create(16, 7);
+        var runner = new FunctionalBenchmarkRunner();
+        foreach (var item in corpus.Where(value => value.Id is "H" or "I"))
+        {
+            var result = runner.Run(item.Id, item.Image, new(500,400,450), FunctionalSynthesisProfile.ConservativeExact(), item.Seed);
+            Assert.Null(result.FunctionalEstimatedBytes);
+        }
+    }
+}

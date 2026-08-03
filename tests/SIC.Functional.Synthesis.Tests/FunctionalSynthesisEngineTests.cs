@@ -54,6 +54,7 @@ public sealed class FunctionalSynthesisEngineTests
         var result = new FunctionalSynthesisEngine().Synthesize(new SicImage(8, 8), FunctionalSynthesisProfile.ConservativeExact());
         Assert.Empty(result.Regions);
         Assert.False(result.LimitsReached);
+        Assert.Empty(result.Compositions);
     }
 
     [Fact]

@@ -10,4 +10,6 @@ module internal FunctionalRules =
         | FunctionalOpcode.Add | FunctionalOpcode.Subtract | FunctionalOpcode.Multiply
         | FunctionalOpcode.Minimum | FunctionalOpcode.Maximum -> 2
         | FunctionalOpcode.CircleSdf -> 5
+        | FunctionalOpcode.RectangleSdf -> 6
+        | FunctionalOpcode.SegmentSdf -> 7
         | _ -> -1
