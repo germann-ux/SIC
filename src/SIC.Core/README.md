@@ -1,5 +1,5 @@
-# SIC.Core
+# SIC.Core (retired placeholder)
 
-Reserved for the internal semantic core and future F#-based domain model.
+The internal semantic core is implemented in [`../SIC.Core.FSharp`](../SIC.Core.FSharp).
 
-No implementation is added yet.
+This directory remains only to redirect references from earlier repository revisions.

@@ -34,6 +34,7 @@ sic benchmark input.png [baseline.webp]
 
 - `Docs/V0.1/`: especificaciones normativas y documentos de diseño. La ISA canónica es `SIC_ISA_v0.1.md`.
 - `src/SIC.Contracts/`: contrato público tipado.
+- `src/SIC.Core.FSharp/`: núcleo semántico interno en F#, con DU tipada, reglas puras, mapeo de contratos y normalización.
 - `src/SIC.Format/`: parser, CRC32 y serializer `.sic`.
 - `src/SIC.Validation/`: validación semántica y de recursos.
 - `src/SIC.Runtime/`: normalización y pipeline de ejecución.
