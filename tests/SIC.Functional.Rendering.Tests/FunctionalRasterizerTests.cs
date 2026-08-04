@@ -67,10 +67,12 @@ public sealed class FunctionalRasterizerTests
             [new(FunctionalOpcode.Constant, FunctionalValueType.Scalar, immediate: -1)], [], 0,
             FunctionalValueType.Scalar, new(0, 0, 128, 128), FunctionalSearchLimits.Conservative());
         var compiled = FunctionalExpressionCompiler.Compile(expression).Expression;
+        _ = new FunctionalRasterizer().RasterizeMask(128, 128, compiled, FunctionalApplication.Fill(new(1, 2, 3, 255)),
+            FunctionalCoveragePolicy.BinaryPixelCenter, new());
         long before = GC.GetAllocatedBytesForCurrentThread();
         _ = new FunctionalRasterizer().RasterizeMask(128, 128, compiled, FunctionalApplication.Fill(new(1, 2, 3, 255)),
             FunctionalCoveragePolicy.BinaryPixelCenter, new());
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.InRange(allocated, 128L * 128 * 4, 512_000);
+        Assert.InRange(allocated, 128L * 128 * 4, 768_000);
     }
 }

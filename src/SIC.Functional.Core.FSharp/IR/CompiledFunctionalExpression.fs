@@ -4,7 +4,7 @@ open System
 open SIC.Functional.Contracts.Geometry
 open SIC.Functional.Contracts.Expressions
 
-[<Sealed>]
+[<Sealed; AllowNullLiteral>]
 type CompiledFunctionalExpression internal (nodes: SemanticNode array, parameters: single array, root: int, bounds: FunctionalBounds, canonical: string, maximumRenderWork: uint64, outputType: FunctionalValueType) =
     member _.NodeCount = nodes.Length
     member _.MaximumDepth = nodes |> Array.maxBy (fun node -> node.Depth) |> fun node -> node.Depth

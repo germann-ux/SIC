@@ -1,6 +1,7 @@
 using SIC.Functional.Contracts.Expressions;
 using SIC.Functional.Contracts.Geometry;
 using SIC.Functional.Contracts.Profiles;
+using Xunit;
 
 namespace SIC.Functional.Contracts.Tests;
 

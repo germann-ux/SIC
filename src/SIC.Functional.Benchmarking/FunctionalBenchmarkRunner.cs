@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using SIC.Functional.Contracts.Profiles;
 using SIC.Functional.Synthesis;
 using SIC.Rendering;
@@ -25,7 +26,12 @@ public sealed class FunctionalBenchmarkRunner
             composed?.Metrics.RenderWork.StaticUnits, composed?.Metrics.RenderWork.DynamicUnits, composed?.CanonicalHash, rejections);
     }
 
-    public static string ToJson(FunctionalBenchmarkResult result) => JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true });
+    public static string ToJson(FunctionalBenchmarkResult result)
+    {
+        var options = new JsonSerializerOptions { WriteIndented = true };
+        options.Converters.Add(new JsonStringEnumConverter());
+        return JsonSerializer.Serialize(result, options);
+    }
 
     public static string ToCsv(FunctionalBenchmarkResult result) =>
         "corpus,width,height,source_sha256,profile,seed,sic_exact,png,webp_lossless,functional_estimate,scope,canonical_hash\n" +

@@ -29,12 +29,14 @@ public sealed class FunctionalRasterizer
         ulong startingWork = counter.DynamicUnits;
         var workspace = FunctionalEvaluator.CreateWorkspace(expression);
         var image = new SicImage(canvasWidth, canvasHeight);
+        ReadOnlySpan<float> offsets = coverage == FunctionalCoveragePolicy.BinaryPixelCenter
+            ? [0.5f, 0.5f]
+            : [0.25f, 0.25f, 0.75f, 0.25f, 0.25f, 0.75f, 0.75f, 0.75f];
 
         for (int y = top; y < bottom; y++)
         for (int x = left; x < right; x++)
         {
             int covered = 0;
-            ReadOnlySpan<float> offsets = coverage == FunctionalCoveragePolicy.BinaryPixelCenter ? [0.5f, 0.5f] : [0.25f,0.25f, 0.75f,0.25f, 0.25f,0.75f, 0.75f,0.75f];
             for (int sample = 0; sample < samplesPerPixel; sample++)
             {
                 float value = FunctionalEvaluator.EvaluateValue(expression, workspace, x + offsets[sample * 2], y + offsets[sample * 2 + 1]);

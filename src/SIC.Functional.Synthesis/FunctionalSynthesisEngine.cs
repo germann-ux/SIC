@@ -12,6 +12,7 @@ using SIC.Functional.Synthesis.Composition;
 using SIC.Functional.Synthesis.Families;
 using SIC.Functional.Synthesis.Fitting;
 using SIC.Rendering;
+using FunctionalRenderWorkCounter = SIC.Functional.Rendering.FunctionalRenderWorkCounter;
 
 namespace SIC.Functional.Synthesis;
 

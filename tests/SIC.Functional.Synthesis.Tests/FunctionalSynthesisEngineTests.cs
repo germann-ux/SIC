@@ -23,20 +23,21 @@ public sealed class FunctionalSynthesisEngineTests
         var candidates = Assert.Single(first.Regions).ParetoFrontier;
         Assert.Contains(candidates, candidate => candidate.Family == "circle-sdf-v1" &&
             candidate.Metrics.EstimateScope == FunctionalArtifactScope.SingleRegionFullCanvas && candidate.Metrics.Error.DifferentPixels == 0);
-        Assert.Equal(candidates.Select(c => c.QuantizedExpression.Nodes), Assert.Single(second.Regions).ParetoFrontier.Select(c => c.QuantizedExpression.Nodes));
+        Assert.Equal(candidates.Select(ExpressionShape), Assert.Single(second.Regions).ParetoFrontier.Select(ExpressionShape));
     }
 
     [Theory]
-    [InlineData(8)]
     [InlineData(16)]
     [InlineData(32)]
+    [InlineData(64)]
     public void LineAndQuadraticFamiliesReachExactOracleAtThreeResolutions(int size)
     {
         var color = new SicColor(50, 60, 70, 255);
-        var rectangle = new SicImage((uint)size, (uint)size);
-        for (int y = size / 4; y < size * 3 / 4; y++)
-        for (int x = size / 4; x < size * 3 / 4; x++) rectangle.BlendPixel(x, y, color);
-        var line = new FunctionalSynthesisEngine().Synthesize(rectangle, FunctionalSynthesisProfile.ConservativeExact());
+        var halfPlane = new SicImage((uint)size, (uint)size);
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+            if ((x + .5f) + (y + .5f) - size <= 0) halfPlane.BlendPixel(x, y, color);
+        var line = new FunctionalSynthesisEngine().Synthesize(halfPlane, FunctionalSynthesisProfile.ConservativeExact());
         Assert.Contains(Assert.Single(line.Regions).ParetoFrontier, candidate => candidate.Family == "line-implicit-v1" && candidate.Metrics.Error.DifferentPixels == 0);
 
         var ellipse = new SicImage((uint)size, (uint)size);
@@ -74,4 +75,8 @@ public sealed class FunctionalSynthesisEngineTests
             if (MathF.Sqrt(MathF.Pow(x + .5f - cx, 2) + MathF.Pow(y + .5f - cy, 2)) - radius <= 0) image.BlendPixel(x, y, color);
         return image;
     }
+
+    private static string ExpressionShape(FunctionalCandidate candidate) =>
+        string.Join('|', candidate.QuantizedExpression.Nodes.Select(node =>
+            $"{node.Opcode}:{node.OutputType}:{node.Immediate:R}:{string.Join('.', node.Inputs)}"));
 }

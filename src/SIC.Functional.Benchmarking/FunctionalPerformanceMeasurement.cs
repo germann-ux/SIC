@@ -2,6 +2,7 @@ using System.Diagnostics;
 using SIC.Functional.Contracts.Geometry;
 using SIC.Functional.Core;
 using SIC.Functional.Rendering;
+using FunctionalRenderWorkCounter = SIC.Functional.Rendering.FunctionalRenderWorkCounter;
 
 namespace SIC.Functional.Benchmarking;
 

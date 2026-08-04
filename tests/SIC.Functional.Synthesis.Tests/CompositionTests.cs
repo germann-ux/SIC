@@ -53,7 +53,8 @@ public sealed class CompositionTests
                 new(FunctionalOpcode.Constant, FunctionalValueType.Scalar, immediate: 2), new(FunctionalOpcode.CircleSdf, FunctionalValueType.Scalar, [0,1,2,3,4])];
             return FunctionalExpression.CreateValidated(nodes, [], 5, FunctionalValueType.Scalar, bounds, limits);
         }
-        var left = Circle(2), right = Circle(5);
+        var left = Circle(2);
+        var right = Circle(5);
         var union = FunctionalExpressionComposer.Compose(left, right, FunctionalBooleanOperation.Union);
         var intersection = FunctionalExpressionComposer.Compose(left, right, FunctionalBooleanOperation.Intersection);
         var difference = FunctionalExpressionComposer.Compose(left, right, FunctionalBooleanOperation.Difference);

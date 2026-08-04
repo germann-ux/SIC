@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SIC.Compiler\SIC.Compiler.csproj" />
+    <ProjectReference Include="..\..\src\SIC.Functional.Benchmarking\SIC.Functional.Benchmarking.csproj" />
+  </ItemGroup>
+</Project>

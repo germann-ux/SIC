@@ -61,6 +61,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SIC.Functional.Benchmarking
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SIC.Functional.Benchmarking.Tests", "tests\SIC.Functional.Benchmarking.Tests\SIC.Functional.Benchmarking.Tests.csproj", "{42000000-0000-4000-8000-000000000006}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "benchmarks", "benchmarks", "{48AABCD5-1DD0-44D7-B6F6-58E875641F20}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SIC.Functional.BenchmarkRunner", "benchmarks\SIC.Functional.BenchmarkRunner\SIC.Functional.BenchmarkRunner.csproj", "{4F1C6B0B-1ADA-424A-B1B9-B100C6E72FF2}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -178,6 +182,10 @@ Global
 		{42000000-0000-4000-8000-000000000006}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{42000000-0000-4000-8000-000000000006}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{42000000-0000-4000-8000-000000000006}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4F1C6B0B-1ADA-424A-B1B9-B100C6E72FF2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4F1C6B0B-1ADA-424A-B1B9-B100C6E72FF2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4F1C6B0B-1ADA-424A-B1B9-B100C6E72FF2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4F1C6B0B-1ADA-424A-B1B9-B100C6E72FF2}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{FBBB24A7-B9DB-434F-BE22-C01198D53F89} = {30AD8847-C5EA-456D-8B64-029BB8BB44B8}
@@ -207,5 +215,6 @@ Global
 		{42000000-0000-4000-8000-000000000005} = {DE821D6C-76BA-4FE2-A91F-554F0290A17A}
 		{41000000-0000-4000-8000-000000000005} = {30AD8847-C5EA-456D-8B64-029BB8BB44B8}
 		{42000000-0000-4000-8000-000000000006} = {DE821D6C-76BA-4FE2-A91F-554F0290A17A}
+		{4F1C6B0B-1ADA-424A-B1B9-B100C6E72FF2} = {48AABCD5-1DD0-44D7-B6F6-58E875641F20}
 	EndGlobalSection
 EndGlobal

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net8.0": {
+      "FSharp.Core": {
+        "type": "Direct",
+        "requested": "[8.0.403, )",
+        "resolved": "8.0.403",
+        "contentHash": "ldNIn4IksrJL/X3rF4R/y9pa3RmwkcGYQ3xFMdbJj8dJ9Q49J735m6sMy3MbCK9gj3YoCsxlyFeExCiNDy3gHQ=="
+      },
+      "sic.contracts": {
+        "type": "Project"
+      },
+      "sic.functional.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "SIC.Contracts": "[1.0.0, )"
+        }
+      }
+    }
+  }
+}

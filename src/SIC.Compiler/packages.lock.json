@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net8.0": {
+      "sic.contracts": {
+        "type": "Project"
+      },
+      "sic.format": {
+        "type": "Project",
+        "dependencies": {
+          "SIC.Contracts": "[1.0.0, )"
+        }
+      },
+      "sic.rendering": {
+        "type": "Project",
+        "dependencies": {
+          "SIC.Contracts": "[1.0.0, )"
+        }
+      },
+      "sic.validation": {
+        "type": "Project",
+        "dependencies": {
+          "SIC.Contracts": "[1.0.0, )"
+        }
+      }
+    }
+  }
+}

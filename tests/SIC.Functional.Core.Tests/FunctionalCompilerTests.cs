@@ -32,7 +32,7 @@ public sealed class FunctionalCompilerTests
     [Fact]
     public void FutureReferencesAndBadArityReturnStructuredErrors()
     {
-        var expression = Create(new(FunctionalOpcode.Add, FunctionalValueType.Scalar, [0]));
+        var expression = Create(new FunctionalNode(FunctionalOpcode.Add, FunctionalValueType.Scalar, [0]));
         var result = FunctionalExpressionCompiler.Compile(expression);
         Assert.False(result.Success);
         Assert.Equal("Arity", Assert.Single(result.Errors).Code);

@@ -1,0 +1,20 @@
+{
+  "schema": "sic-functional-corpus-manifest-v1",
+  "id": "functional-a-j",
+  "description": "Deterministic synthetic A-J corpus used by SIC.Functional.Benchmarking.",
+  "source": "SIC.Functional.Benchmarking.FunctionalCorpus.Create",
+  "license": "Repository test fixture",
+  "seed": 1729,
+  "cases": [
+    { "id": "A", "category": "line" },
+    { "id": "B", "category": "quadratic" },
+    { "id": "C", "category": "circle" },
+    { "id": "D", "category": "perforated" },
+    { "id": "E", "category": "closed-contour" },
+    { "id": "F", "category": "unsupported-gradient" },
+    { "id": "G", "category": "texture" },
+    { "id": "H", "category": "irregular" },
+    { "id": "I", "category": "photograph-proxy" },
+    { "id": "J", "category": "adversarial-dag-proxy" }
+  ]
+}

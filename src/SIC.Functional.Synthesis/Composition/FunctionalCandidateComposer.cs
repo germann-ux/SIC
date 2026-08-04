@@ -9,6 +9,7 @@ using SIC.Functional.Rendering;
 using SIC.Functional.Synthesis.Analysis;
 using SIC.Functional.Synthesis.Cost;
 using SIC.Rendering;
+using FunctionalRenderWorkCounter = SIC.Functional.Rendering.FunctionalRenderWorkCounter;
 
 namespace SIC.Functional.Synthesis.Composition;
 

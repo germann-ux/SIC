@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net8.0": {
+      "sic.compiler": {
+        "type": "Project",
+        "dependencies": {
+          "SIC.Contracts": "[1.0.0, )",
+          "SIC.Format": "[1.0.0, )",
+          "SIC.Rendering": "[1.0.0, )",
+          "SIC.Validation": "[1.0.0, )"
+        }
+      },
+      "sic.contracts": {
+        "type": "Project"
+      },
+      "sic.format": {
+        "type": "Project",
+        "dependencies": {
+          "SIC.Contracts": "[1.0.0, )"
+        }
+      },
+      "sic.rendering": {
+        "type": "Project",
+        "dependencies": {
+          "SIC.Contracts": "[1.0.0, )"
+        }
+      },
+      "sic.validation": {
+        "type": "Project",
+        "dependencies": {
+          "SIC.Contracts": "[1.0.0, )"
+        }
+      }
+    }
+  }
+}

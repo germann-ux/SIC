@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><IsPackable>false</IsPackable><IsTestProject>true</IsTestProject></PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="xunit" Version="2.9.2" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
     <ProjectReference Include="..\..\src\SIC.Functional.Synthesis\SIC.Functional.Synthesis.csproj" />
     <ProjectReference Include="..\..\src\SIC.Contracts\SIC.Contracts.csproj" />
     <ProjectReference Include="..\..\src\SIC.Rendering\SIC.Rendering.csproj" />
