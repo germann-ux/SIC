@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SIC.Functional.Contracts\SIC.Functional.Contracts.csproj" />
+    <ProjectReference Include="..\SIC.Functional.Core.FSharp\SIC.Functional.Core.FSharp.fsproj" />
+    <ProjectReference Include="..\SIC.Functional.Rendering\SIC.Functional.Rendering.csproj" />
+    <ProjectReference Include="..\SIC.Rendering\SIC.Rendering.csproj" />
+  </ItemGroup>
+</Project>

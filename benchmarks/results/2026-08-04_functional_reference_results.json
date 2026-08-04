@@ -1,0 +1,692 @@
+{
+  "schema": "sic-functional-reference-benchmark-v1",
+  "date": "2026-08-04",
+  "commit": "6146c83622cf81565d1c26de0f4fa0cff18c937a",
+  "execution": {
+    "kind": "python-semantic-mirror",
+    "dotnet_executed": false,
+    "warning": "Functional bytes are estimates and elapsed time is not .NET performance.",
+    "python": "3.14.4",
+    "platform": "Linux-6.12.13-x86_64-with-glibc2.39",
+    "sizes": [
+      16,
+      32,
+      64
+    ],
+    "seed": 1729
+  },
+  "results": [
+    {
+      "case": "A",
+      "category": "line",
+      "width": 16,
+      "height": 16,
+      "seed": 1729,
+      "source_sha256": "144a1ec0ede152aef9727d0e2a0e728c789e1609c4cba485a301a54a43efe5b0",
+      "functional": {
+        "accepted": true,
+        "region_count": 1,
+        "region_limit_reached": false,
+        "families": [
+          "line-implicit-v1"
+        ],
+        "estimated_bytes": 96,
+        "static_work": 384,
+        "dynamic_work": 384,
+        "different_pixels": 0,
+        "reference_candidate_hash": "5792361d61280d9bc48dab432e756ff5a7c4eb6ec4100c26ec0c997e5a5e3be5",
+        "estimated_savings_vs_best_baseline_percent": -108.69565217391303
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 76,
+        "png_serialized_bytes": 93,
+        "webp_lossless_serialized_bytes": 46
+      },
+      "reference_elapsed_ns": 1536826
+    },
+    {
+      "case": "B",
+      "category": "quadratic",
+      "width": 16,
+      "height": 16,
+      "seed": 1729,
+      "source_sha256": "1186393f21de3e94081f2940bd7413e0bfb62a3886a33617b5f1ee8d763947de",
+      "functional": {
+        "accepted": false,
+        "region_count": 1,
+        "region_limit_reached": false,
+        "reason": "no-exact-family"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 124,
+        "png_serialized_bytes": 104,
+        "webp_lossless_serialized_bytes": 56
+      },
+      "reference_elapsed_ns": 1048740
+    },
+    {
+      "case": "C",
+      "category": "circle",
+      "width": 16,
+      "height": 16,
+      "seed": 1729,
+      "source_sha256": "630de481cc1b09fc7f4d8632e7ded44f112455afacdd899285b7a59853ad52e1",
+      "functional": {
+        "accepted": true,
+        "region_count": 1,
+        "region_limit_reached": false,
+        "families": [
+          "circle-sdf-v1"
+        ],
+        "estimated_bytes": 126,
+        "static_work": 384,
+        "dynamic_work": 384,
+        "different_pixels": 0,
+        "reference_candidate_hash": "c667eb9d644c41c4e6ee9524b6036107e552345f8ed7353a8e848ea97257f52a",
+        "estimated_savings_vs_best_baseline_percent": -103.2258064516129
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 172,
+        "png_serialized_bytes": 110,
+        "webp_lossless_serialized_bytes": 62
+      },
+      "reference_elapsed_ns": 792990
+    },
+    {
+      "case": "D",
+      "category": "perforated",
+      "width": 16,
+      "height": 16,
+      "seed": 1729,
+      "source_sha256": "d09466abe2d7dd72ea544fc775b2b348536b75450cfce9b780afd0ef819206a9",
+      "functional": {
+        "accepted": false,
+        "region_count": 1,
+        "region_limit_reached": false,
+        "reason": "no-exact-family"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 388,
+        "png_serialized_bytes": 137,
+        "webp_lossless_serialized_bytes": 66
+      },
+      "reference_elapsed_ns": 1554839
+    },
+    {
+      "case": "E",
+      "category": "closed-contour",
+      "width": 16,
+      "height": 16,
+      "seed": 1729,
+      "source_sha256": "11ff9309d5b329f0be9db8ee0f7db77b182fa6e881b1406a05293671e8c11b44",
+      "functional": {
+        "accepted": true,
+        "region_count": 1,
+        "region_limit_reached": false,
+        "families": [
+          "line-implicit-v1"
+        ],
+        "estimated_bytes": 96,
+        "static_work": 147,
+        "dynamic_work": 147,
+        "different_pixels": 0,
+        "reference_candidate_hash": "5792361d61280d9bc48dab432e756ff5a7c4eb6ec4100c26ec0c997e5a5e3be5",
+        "estimated_savings_vs_best_baseline_percent": -84.61538461538463
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 76,
+        "png_serialized_bytes": 97,
+        "webp_lossless_serialized_bytes": 52
+      },
+      "reference_elapsed_ns": 735558
+    },
+    {
+      "case": "F",
+      "category": "unsupported-gradient",
+      "width": 16,
+      "height": 16,
+      "seed": 1729,
+      "source_sha256": "5a5d82acbdf74f6508d1776b31cc125750f2d5c402f2d9b00adabf66c3be8162",
+      "functional": {
+        "accepted": false,
+        "region_count": 1,
+        "region_limit_reached": false,
+        "reason": "no-exact-family"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 412,
+        "png_serialized_bytes": 88,
+        "webp_lossless_serialized_bytes": 62
+      },
+      "reference_elapsed_ns": 2901011
+    },
+    {
+      "case": "G",
+      "category": "texture",
+      "width": 16,
+      "height": 16,
+      "seed": 1729,
+      "source_sha256": "7cb781a2876866af5bbe7e9241e29aa631cf7f536232535885ab0c8102b96d0b",
+      "functional": {
+        "accepted": false,
+        "region_count": 16,
+        "region_limit_reached": true,
+        "reason": "composition-depth"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 3124,
+        "png_serialized_bytes": 90,
+        "webp_lossless_serialized_bytes": 52
+      },
+      "reference_elapsed_ns": 1016787
+    },
+    {
+      "case": "H",
+      "category": "irregular",
+      "width": 16,
+      "height": 16,
+      "seed": 1729,
+      "source_sha256": "6fdbc89a4849ae33751048fe1355aff815a0b0e8e572090af24ec062c49923ea",
+      "functional": {
+        "accepted": false,
+        "region_count": 16,
+        "region_limit_reached": true,
+        "reason": "composition-depth"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 1492,
+        "png_serialized_bytes": 193,
+        "webp_lossless_serialized_bytes": 90
+      },
+      "reference_elapsed_ns": 2335728
+    },
+    {
+      "case": "I",
+      "category": "photograph-proxy",
+      "width": 16,
+      "height": 16,
+      "seed": 1729,
+      "source_sha256": "8a972fdb05a5e558c467ad3289ad03464096b62b6bfd428c6e3e1c03d0c1e055",
+      "functional": {
+        "accepted": false,
+        "region_count": 16,
+        "region_limit_reached": true,
+        "reason": "composition-depth"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 1732,
+        "png_serialized_bytes": 207,
+        "webp_lossless_serialized_bytes": 90
+      },
+      "reference_elapsed_ns": 2201709
+    },
+    {
+      "case": "J",
+      "category": "adversarial-dag-proxy",
+      "width": 16,
+      "height": 16,
+      "seed": 1729,
+      "source_sha256": "f0bf7aecaf0c68482a5f719c6806c39e6f71cd0dd1dc0d3e22b699065601d7ce",
+      "functional": {
+        "accepted": false,
+        "region_count": 16,
+        "region_limit_reached": true,
+        "reason": "composition-depth"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 1516,
+        "png_serialized_bytes": 206,
+        "webp_lossless_serialized_bytes": 92
+      },
+      "reference_elapsed_ns": 2850100
+    },
+    {
+      "case": "A",
+      "category": "line",
+      "width": 32,
+      "height": 32,
+      "seed": 1729,
+      "source_sha256": "a2055b414a9e16fd9d04b37c55b3a268f027c605de3e9c3ac69cf0929ee00307",
+      "functional": {
+        "accepted": true,
+        "region_count": 1,
+        "region_limit_reached": false,
+        "families": [
+          "line-implicit-v1"
+        ],
+        "estimated_bytes": 96,
+        "static_work": 1536,
+        "dynamic_work": 1536,
+        "different_pixels": 0,
+        "reference_candidate_hash": "5792361d61280d9bc48dab432e756ff5a7c4eb6ec4100c26ec0c997e5a5e3be5",
+        "estimated_savings_vs_best_baseline_percent": -100.0
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 76,
+        "png_serialized_bytes": 117,
+        "webp_lossless_serialized_bytes": 48
+      },
+      "reference_elapsed_ns": 14394470
+    },
+    {
+      "case": "B",
+      "category": "quadratic",
+      "width": 32,
+      "height": 32,
+      "seed": 1729,
+      "source_sha256": "e140b31b7ddd34519063482eacd73545c7daa54d1900ed5523d5dc42902e5a7b",
+      "functional": {
+        "accepted": false,
+        "region_count": 1,
+        "region_limit_reached": false,
+        "reason": "no-exact-family"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 268,
+        "png_serialized_bytes": 145,
+        "webp_lossless_serialized_bytes": 76
+      },
+      "reference_elapsed_ns": 3248221
+    },
+    {
+      "case": "C",
+      "category": "circle",
+      "width": 32,
+      "height": 32,
+      "seed": 1729,
+      "source_sha256": "90aaa80896d7524b0039aa14e5cc45e92be67ebd727259896729e4388c87b856",
+      "functional": {
+        "accepted": true,
+        "region_count": 1,
+        "region_limit_reached": false,
+        "families": [
+          "circle-sdf-v1"
+        ],
+        "estimated_bytes": 126,
+        "static_work": 1536,
+        "dynamic_work": 1536,
+        "different_pixels": 0,
+        "reference_candidate_hash": "c667eb9d644c41c4e6ee9524b6036107e552345f8ed7353a8e848ea97257f52a",
+        "estimated_savings_vs_best_baseline_percent": -70.27027027027026
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 268,
+        "png_serialized_bytes": 145,
+        "webp_lossless_serialized_bytes": 74
+      },
+      "reference_elapsed_ns": 2850483
+    },
+    {
+      "case": "D",
+      "category": "perforated",
+      "width": 32,
+      "height": 32,
+      "seed": 1729,
+      "source_sha256": "c7837c0cdbfab3e3bffa0087c639645ef69f5c3f6f1a8af3ee77b5325ce36516",
+      "functional": {
+        "accepted": false,
+        "region_count": 1,
+        "region_limit_reached": false,
+        "reason": "no-exact-family"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 628,
+        "png_serialized_bytes": 192,
+        "webp_lossless_serialized_bytes": 102
+      },
+      "reference_elapsed_ns": 9477791
+    },
+    {
+      "case": "E",
+      "category": "closed-contour",
+      "width": 32,
+      "height": 32,
+      "seed": 1729,
+      "source_sha256": "5525d7ce0ba5632c8637378d3dbb87a4f4d88c02f957b816caa3bb4b62c9f702",
+      "functional": {
+        "accepted": true,
+        "region_count": 1,
+        "region_limit_reached": false,
+        "families": [
+          "line-implicit-v1"
+        ],
+        "estimated_bytes": 96,
+        "static_work": 675,
+        "dynamic_work": 675,
+        "different_pixels": 0,
+        "reference_candidate_hash": "5792361d61280d9bc48dab432e756ff5a7c4eb6ec4100c26ec0c997e5a5e3be5",
+        "estimated_savings_vs_best_baseline_percent": -84.61538461538463
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 76,
+        "png_serialized_bytes": 119,
+        "webp_lossless_serialized_bytes": 52
+      },
+      "reference_elapsed_ns": 2342883
+    },
+    {
+      "case": "F",
+      "category": "unsupported-gradient",
+      "width": 32,
+      "height": 32,
+      "seed": 1729,
+      "source_sha256": "2612e91ed65d7963132fbf176391d6dc89300b2a5bb997e7086ed7c282908102",
+      "functional": {
+        "accepted": false,
+        "region_count": 1,
+        "region_limit_reached": false,
+        "reason": "no-exact-family"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 796,
+        "png_serialized_bytes": 117,
+        "webp_lossless_serialized_bytes": 60
+      },
+      "reference_elapsed_ns": 9106706
+    },
+    {
+      "case": "G",
+      "category": "texture",
+      "width": 32,
+      "height": 32,
+      "seed": 1729,
+      "source_sha256": "6322534a86f6dec57edf9bedbe17ed2a8e1bfaaba3d2848cf8cc094e88ca0cbf",
+      "functional": {
+        "accepted": false,
+        "region_count": 16,
+        "region_limit_reached": true,
+        "reason": "composition-depth"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 12340,
+        "png_serialized_bytes": 115,
+        "webp_lossless_serialized_bytes": 54
+      },
+      "reference_elapsed_ns": 592850
+    },
+    {
+      "case": "H",
+      "category": "irregular",
+      "width": 32,
+      "height": 32,
+      "seed": 1729,
+      "source_sha256": "6a1b9ee8337542e63c6a25168a2d28b175b86031d0baa48d24b584fe22605519",
+      "functional": {
+        "accepted": false,
+        "region_count": 16,
+        "region_limit_reached": true,
+        "reason": "composition-depth"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 5476,
+        "png_serialized_bytes": 467,
+        "webp_lossless_serialized_bytes": 188
+      },
+      "reference_elapsed_ns": 1268968
+    },
+    {
+      "case": "I",
+      "category": "photograph-proxy",
+      "width": 32,
+      "height": 32,
+      "seed": 1729,
+      "source_sha256": "3c179a162d0b897904826515b4d8de6ae7e2cece607411be4b716fada8dc850d",
+      "functional": {
+        "accepted": false,
+        "region_count": 16,
+        "region_limit_reached": true,
+        "reason": "composition-depth"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 6124,
+        "png_serialized_bytes": 457,
+        "webp_lossless_serialized_bytes": 190
+      },
+      "reference_elapsed_ns": 1875572
+    },
+    {
+      "case": "J",
+      "category": "adversarial-dag-proxy",
+      "width": 32,
+      "height": 32,
+      "seed": 1729,
+      "source_sha256": "35b59fe25a444081f91b630bcff2b8c2c539330b678a828593eb5e3f74accc68",
+      "functional": {
+        "accepted": false,
+        "region_count": 16,
+        "region_limit_reached": true,
+        "reason": "composition-depth"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 5596,
+        "png_serialized_bytes": 457,
+        "webp_lossless_serialized_bytes": 188
+      },
+      "reference_elapsed_ns": 1365327
+    },
+    {
+      "case": "A",
+      "category": "line",
+      "width": 64,
+      "height": 64,
+      "seed": 1729,
+      "source_sha256": "bc09103f64dc150f1574c664c76e607ecfddfc7f4dafbbf037575e898480c5a5",
+      "functional": {
+        "accepted": true,
+        "region_count": 1,
+        "region_limit_reached": false,
+        "families": [
+          "line-implicit-v1"
+        ],
+        "estimated_bytes": 96,
+        "static_work": 6144,
+        "dynamic_work": 6144,
+        "different_pixels": 0,
+        "reference_candidate_hash": "5792361d61280d9bc48dab432e756ff5a7c4eb6ec4100c26ec0c997e5a5e3be5",
+        "estimated_savings_vs_best_baseline_percent": -100.0
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 76,
+        "png_serialized_bytes": 172,
+        "webp_lossless_serialized_bytes": 48
+      },
+      "reference_elapsed_ns": 18272214
+    },
+    {
+      "case": "B",
+      "category": "quadratic",
+      "width": 64,
+      "height": 64,
+      "seed": 1729,
+      "source_sha256": "7f134e4603473715111ff96e7be4c1b51ad9bde4faf66ba997a31bf3c66ecc0c",
+      "functional": {
+        "accepted": false,
+        "region_count": 1,
+        "region_limit_reached": false,
+        "reason": "no-exact-family"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 508,
+        "png_serialized_bytes": 218,
+        "webp_lossless_serialized_bytes": 110
+      },
+      "reference_elapsed_ns": 8547933
+    },
+    {
+      "case": "C",
+      "category": "circle",
+      "width": 64,
+      "height": 64,
+      "seed": 1729,
+      "source_sha256": "b78ba05009274e0ba16fa7ce9de8038c5171926895eb8a5dfb6efa74bbb065f8",
+      "functional": {
+        "accepted": true,
+        "region_count": 1,
+        "region_limit_reached": false,
+        "families": [
+          "circle-sdf-v1"
+        ],
+        "estimated_bytes": 126,
+        "static_work": 6144,
+        "dynamic_work": 6144,
+        "different_pixels": 0,
+        "reference_candidate_hash": "c667eb9d644c41c4e6ee9524b6036107e552345f8ed7353a8e848ea97257f52a",
+        "estimated_savings_vs_best_baseline_percent": -10.526315789473696
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 508,
+        "png_serialized_bytes": 236,
+        "webp_lossless_serialized_bytes": 114
+      },
+      "reference_elapsed_ns": 8733376
+    },
+    {
+      "case": "D",
+      "category": "perforated",
+      "width": 64,
+      "height": 64,
+      "seed": 1729,
+      "source_sha256": "845816f1729c23ade0e176fd9323208af7b5d5dc9ba0dc52d3af5949f1082759",
+      "functional": {
+        "accepted": false,
+        "region_count": 1,
+        "region_limit_reached": false,
+        "reason": "no-exact-family"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 1108,
+        "png_serialized_bytes": 334,
+        "webp_lossless_serialized_bytes": 154
+      },
+      "reference_elapsed_ns": 11841826
+    },
+    {
+      "case": "E",
+      "category": "closed-contour",
+      "width": 64,
+      "height": 64,
+      "seed": 1729,
+      "source_sha256": "63a166b57ca4f82914d37cbde24134d31c5033db82dddb228d5c58fc7728b43d",
+      "functional": {
+        "accepted": true,
+        "region_count": 1,
+        "region_limit_reached": false,
+        "families": [
+          "line-implicit-v1"
+        ],
+        "estimated_bytes": 96,
+        "static_work": 2883,
+        "dynamic_work": 2883,
+        "different_pixels": 0,
+        "reference_candidate_hash": "5792361d61280d9bc48dab432e756ff5a7c4eb6ec4100c26ec0c997e5a5e3be5",
+        "estimated_savings_vs_best_baseline_percent": -84.61538461538463
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 76,
+        "png_serialized_bytes": 153,
+        "webp_lossless_serialized_bytes": 52
+      },
+      "reference_elapsed_ns": 8906773
+    },
+    {
+      "case": "F",
+      "category": "unsupported-gradient",
+      "width": 64,
+      "height": 64,
+      "seed": 1729,
+      "source_sha256": "4c240b76d0f0953fc507a64e6dc1cbad4f8bcd47cc8ef4c97a8c4bbb73a401c7",
+      "functional": {
+        "accepted": false,
+        "region_count": 1,
+        "region_limit_reached": false,
+        "reason": "no-exact-family"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 1564,
+        "png_serialized_bytes": 168,
+        "webp_lossless_serialized_bytes": 58
+      },
+      "reference_elapsed_ns": 31463907
+    },
+    {
+      "case": "G",
+      "category": "texture",
+      "width": 64,
+      "height": 64,
+      "seed": 1729,
+      "source_sha256": "c2bc168aba2fdc2bea428092eb2b46a21cc38068d02ff63395499662f56f1463",
+      "functional": {
+        "accepted": false,
+        "region_count": 16,
+        "region_limit_reached": true,
+        "reason": "composition-depth"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 49204,
+        "png_serialized_bytes": 174,
+        "webp_lossless_serialized_bytes": 56
+      },
+      "reference_elapsed_ns": 373289
+    },
+    {
+      "case": "H",
+      "category": "irregular",
+      "width": 64,
+      "height": 64,
+      "seed": 1729,
+      "source_sha256": "88076ca292bfbba21cd56320dc2283d9ad05bac9a14edb103efdf98cca5c7371",
+      "functional": {
+        "accepted": false,
+        "region_count": 16,
+        "region_limit_reached": true,
+        "reason": "composition-depth"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 22564,
+        "png_serialized_bytes": 1372,
+        "webp_lossless_serialized_bytes": 574
+      },
+      "reference_elapsed_ns": 1836111
+    },
+    {
+      "case": "I",
+      "category": "photograph-proxy",
+      "width": 64,
+      "height": 64,
+      "seed": 1729,
+      "source_sha256": "35e4b3a7d5dd049385fba56298d174a05906657a4a1be058afad89ad4fff7524",
+      "functional": {
+        "accepted": false,
+        "region_count": 16,
+        "region_limit_reached": true,
+        "reason": "composition-depth"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 22228,
+        "png_serialized_bytes": 1397,
+        "webp_lossless_serialized_bytes": 576
+      },
+      "reference_elapsed_ns": 3117122
+    },
+    {
+      "case": "J",
+      "category": "adversarial-dag-proxy",
+      "width": 64,
+      "height": 64,
+      "seed": 1729,
+      "source_sha256": "68e9c928b9e16f468c48772dce6bc1a138e3539e30f9ae9c3fb40cf74ab79617",
+      "functional": {
+        "accepted": false,
+        "region_count": 16,
+        "region_limit_reached": true,
+        "reason": "composition-depth"
+      },
+      "baselines": {
+        "sic_exact_serialized_bytes": 22972,
+        "png_serialized_bytes": 1383,
+        "webp_lossless_serialized_bytes": 576
+      },
+      "reference_elapsed_ns": 4390638
+    }
+  ]
+}
