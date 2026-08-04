@@ -4,6 +4,8 @@ Repositorio de trabajo para SIC (Sucesión Image Codec), un formato gráfico dec
 
 El contrato normativo implementado está congelado como **SIC Exact Core v0.1**; la ISA amplia se conserva como espacio de diseño. Véase [`Docs/V0.1/SIC_Exact_Core_v0.1.md`](Docs/V0.1/SIC_Exact_Core_v0.1.md).
 
+El laboratorio `SIC.Functional.*` permanece separado y desactivado. Gate 5 se cerró como **mantener experimental**, sin perfil serial, CLI ni integración con el selector; véase [ADR-0001](Docs/Decisions/ADR-0001-functional-profile-disposition.md).
+
 ## Estado implementado
 
 El pipeline operativo separa lectura binaria, materialización/normalización, validación y ejecución. Actualmente incluye:

@@ -1,11 +1,13 @@
 # SIC — Diseño físico del Sistema de Síntesis y Composición Funcional v0.1
 
-**Estado:** Plan de implementación experimental, condicionado por gates
+**Estado:** Cerrado como laboratorio experimental; Gate 5 `mantener experimental`
 **Nombre oficial del proyecto:** SIC — *Sucesión Image Codec*
 **Versión del documento:** 0.2
 **Código de referencia:** rama actual, .NET 8, SIC Exact Core v0.1
 **Última revisión:** 2026-08-03
 **Dictamen:** implementar como laboratorio opt-in; no modificar todavía el formato estable
+
+**Decisión final (2026-08-03):** no se autoriza perfil serial ni integración opt-in porque los Gates 1–4 no cuentan con evidencia ejecutada suficiente y Gate 3 todavía usa bytes estimados. Véanse `Docs/Decisions/ADR-0001-functional-profile-disposition.md` y `benchmarks/results/2026-08-03_functional_gate5_decision.md`.
 
 ## 1. Objetivo y resultado esperado
 
