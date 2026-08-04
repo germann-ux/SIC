@@ -6,7 +6,7 @@ def f(v,n=3):return f'{v:.{n}f}'
 def table(headers,rows):return '| '+' | '.join(headers)+' |\n|'+'|'.join(['---']*len(headers))+'|\n'+''.join('| '+' | '.join(map(str,row))+' |\n' for row in rows)
 out=f'''# SIC v0.1 — Benchmark reproducible del perfil mínimo
 
-**Fecha:** 2026-08-01
+**Fecha:** {e['timestamp_utc']}
 
 **Tipo de ejecución:** harness de referencia reproducible
 
@@ -67,7 +67,7 @@ out+='''
 
 '''
 out+=table(['Caso','Pico compile B','Pico parse/render B','Compile MPix/s','Parse/render MPix/s','SIC exacto','WebP exacto','Píxeles distintos','MAE canal','Error máx'],[[r['case'],r['peak_traced_bytes']['sic_compile_reference'],r['peak_traced_bytes']['sic_render_reference'],f(r['throughput_megapixels_per_second']['sic_compile_reference']),f(r['throughput_megapixels_per_second']['sic_render_reference']),str(r['fidelity']['sic_exact']),str(r['fidelity']['webp_exact']),r['fidelity']['different_pixels'],r['fidelity']['mean_absolute_channel_error'],r['fidelity']['maximum_channel_error']] for r in rs])
-out+='''
+out+=f'''
 Todos los casos SIC y WebP fueron exactos: 0 píxeles distintos, MAE 0 y error máximo 0. El render SIC de referencia vuelve a parsear y verificar el contenedor/CRC en cada repetición. Los hashes completos de RGBA, PNG, WebP y SIC, además de todas las cifras sin redondear, están en el JSON adjunto.
 
 ## 7. Lectura por clase
@@ -91,8 +91,8 @@ Todos los casos SIC y WebP fueron exactos: 0 píxeles distintos, MAE 0 y error m
 
 - `benchmarks/run_reference_benchmarks.py`: corpus y harness completo.
 - `benchmarks/generate_report.py`: generación determinista de este informe desde JSON.
-- `benchmarks/results/2026-08-01_reference_results.json`: datos completos, hashes y métricas sin redondeo.
-- `benchmarks/results/2026-08-01_reference_results.csv`: tabla plana para análisis.
+- `benchmarks/results/{source.name}`: datos completos, hashes y métricas sin redondeo.
+- `benchmarks/results/{source.with_suffix('.csv').name}`: tabla plana para análisis.
 
 ```bash
 python3 benchmarks/run_reference_benchmarks.py

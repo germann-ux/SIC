@@ -14,6 +14,11 @@ Los tiempos del harness son de referencia Python y no sustituyen los tiempos del
 
 ## Resultados versionados
 
-- `results/2026-08-01_reference_results.json`: fuente completa sin redondeos.
-- `results/2026-08-01_reference_results.csv`: tabla interoperable.
-- `results/2026-08-01_reference_report.md`: metodología, tablas y conclusiones.
+La ejecución más reciente es la del **2026-08-04**:
+
+- `results/2026-08-04_reference_results.json`: fuente completa sin redondeos.
+- `results/2026-08-04_reference_results.csv`: tabla interoperable.
+- `results/2026-08-04_reference_report.md`: metodología, tablas y conclusiones.
+
+Las tandas anteriores se conservan en el mismo directorio para permitir comparaciones
+históricas sin sobrescribir la evidencia original.

@@ -1,0 +1,1004 @@
+{
+  "schema_version": 1,
+  "environment": {
+    "timestamp_utc": "2026-08-04",
+    "platform": "Linux-6.12.13-x86_64-with-glibc2.39",
+    "python": "3.14.4",
+    "processor": "x86_64",
+    "logical_cpus": 3,
+    "libwebp": "libwebp.so",
+    "libwebp_version": "1.3.2",
+    "dimensions": [
+      256,
+      256
+    ],
+    "png": "stdlib zlib level 9 with adaptive PNG row filters",
+    "webp": "WebPEncodeLosslessRGBA (libwebp)",
+    "sic": "reference implementation matching exact horizontal-run compiler, v0.1 serializer, parser and renderer",
+    "warmups": 2,
+    "compile_repetitions": 7,
+    "render_repetitions": 15
+  },
+  "results": [
+    {
+      "case": "a_solid",
+      "class": "A",
+      "width": 256,
+      "height": 256,
+      "pixels": 65536,
+      "unique_colors": 1,
+      "rgba_entropy_bits_per_pixel": -0.0,
+      "horizontal_repetition": 1.0,
+      "local_variation": 0.0,
+      "selector_score": 0.999609375,
+      "selector_choice": "SIC",
+      "sizes_bytes": {
+        "raw_rgba": 262144,
+        "png": 665,
+        "webp_lossless": 44,
+        "sic": 52
+      },
+      "bits_per_pixel": {
+        "png": 0.0811767578125,
+        "webp_lossless": 0.00537109375,
+        "sic": 0.00634765625
+      },
+      "ratios": {
+        "sic_to_png": 0.07819548872180451,
+        "sic_to_webp": 1.1818181818181819,
+        "png_to_webp": 15.113636363636363
+      },
+      "savings_percent": {
+        "sic_vs_png": 92.18045112781955,
+        "sic_vs_webp": -18.181818181818187
+      },
+      "instruction_count": 2,
+      "strategy": "merged-rectangles",
+      "candidates": [
+        {
+          "strategy": "merged-rectangles",
+          "bytes": 52,
+          "instruction_count": 2
+        },
+        {
+          "strategy": "linear-gradient",
+          "bytes": 96,
+          "instruction_count": 3
+        },
+        {
+          "strategy": "tiled-pattern",
+          "bytes": 132,
+          "instruction_count": 3
+        }
+      ],
+      "measured_choice_without_webp": "SIC",
+      "measured_choice_with_webp": "WebP",
+      "timings": {
+        "png_encode": {
+          "samples": 7,
+          "min_ms": 876.16852,
+          "median_ms": 1438.620141,
+          "mean_ms": 1325.7155624285715,
+          "p95_ms": 1922.066402,
+          "max_ms": 1922.066402,
+          "stddev_ms": 360.8220234647104
+        },
+        "webp_lossless_encode": {
+          "samples": 7,
+          "min_ms": 1.108148,
+          "median_ms": 1.161366,
+          "mean_ms": 1.4615885714285715,
+          "p95_ms": 2.211429,
+          "max_ms": 2.211429,
+          "stddev_ms": 0.41131797945032994
+        },
+        "sic_compile_reference": {
+          "samples": 7,
+          "min_ms": 457.382466,
+          "median_ms": 499.017721,
+          "mean_ms": 516.7412337142857,
+          "p95_ms": 693.993205,
+          "max_ms": 693.993205,
+          "stddev_ms": 74.39185356913526
+        },
+        "sic_render_reference": {
+          "samples": 15,
+          "min_ms": 0.169297,
+          "median_ms": 0.200667,
+          "mean_ms": 0.2284422,
+          "p95_ms": 0.312634,
+          "max_ms": 0.369493,
+          "stddev_ms": 0.05991467676087388
+        }
+      },
+      "peak_traced_bytes": {
+        "png_encode": 564308,
+        "webp_encode_wrapper": 263533,
+        "sic_compile_reference": 2988518,
+        "sic_render_reference": 4726873
+      },
+      "throughput_megapixels_per_second": {
+        "sic_compile_reference": 0.12682556708109707,
+        "sic_render_reference": 286.8821960215757
+      },
+      "fidelity": {
+        "sic_exact": true,
+        "webp_exact": true,
+        "different_pixels": 0,
+        "mean_absolute_channel_error": 0,
+        "maximum_channel_error": 0
+      },
+      "sha256": {
+        "rgba": "f7d06df2b90f1e940f45663ff9f82f28f9399c2f80416a57bb5926e61a6efc92",
+        "png": "0f7835cc6362d62929cfc2a28d71b2631c9acabd63e9cbaf4a4ec2d2a5b70777",
+        "webp_lossless": "91b77e7d3d83bf0f7aee32d7d3ab10afee683ba8f694ea36133606e32add310a",
+        "sic": "0293331774c0a5a8075119f3649288bd6c63991262273ebafc83269e1c83740c"
+      }
+    },
+    {
+      "case": "a_ui_card",
+      "class": "A",
+      "width": 256,
+      "height": 256,
+      "pixels": 65536,
+      "unique_colors": 5,
+      "rgba_entropy_bits_per_pixel": 1.7583607063659026,
+      "horizontal_repetition": 0.9928921568627451,
+      "local_variation": 0.012254901960784314,
+      "selector_score": 0.9898483455882353,
+      "selector_choice": "SIC",
+      "sizes_bytes": {
+        "raw_rgba": 262144,
+        "png": 764,
+        "webp_lossless": 116,
+        "sic": 292
+      },
+      "bits_per_pixel": {
+        "png": 0.09326171875,
+        "webp_lossless": 0.01416015625,
+        "sic": 0.03564453125
+      },
+      "ratios": {
+        "sic_to_png": 0.38219895287958117,
+        "sic_to_webp": 2.5172413793103448,
+        "png_to_webp": 6.586206896551724
+      },
+      "savings_percent": {
+        "sic_vs_png": 61.78010471204188,
+        "sic_vs_webp": -151.72413793103448
+      },
+      "instruction_count": 12,
+      "strategy": "merged-rectangles",
+      "candidates": [
+        {
+          "strategy": "merged-rectangles",
+          "bytes": 292,
+          "instruction_count": 12
+        }
+      ],
+      "measured_choice_without_webp": "SIC",
+      "measured_choice_with_webp": "WebP",
+      "timings": {
+        "png_encode": {
+          "samples": 7,
+          "min_ms": 933.665504,
+          "median_ms": 1081.477075,
+          "mean_ms": 1048.9110684285715,
+          "p95_ms": 1139.510798,
+          "max_ms": 1139.510798,
+          "stddev_ms": 76.63936111612495
+        },
+        "webp_lossless_encode": {
+          "samples": 7,
+          "min_ms": 2.489228,
+          "median_ms": 2.759884,
+          "mean_ms": 2.8243582857142857,
+          "p95_ms": 3.575414,
+          "max_ms": 3.575414,
+          "stddev_ms": 0.3365626356728583
+        },
+        "sic_compile_reference": {
+          "samples": 7,
+          "min_ms": 854.458405,
+          "median_ms": 886.236562,
+          "mean_ms": 913.2199578571428,
+          "p95_ms": 1040.130204,
+          "max_ms": 1040.130204,
+          "stddev_ms": 57.97762878536622
+        },
+        "sic_render_reference": {
+          "samples": 15,
+          "min_ms": 1.197277,
+          "median_ms": 1.447974,
+          "mean_ms": 1.5116107333333333,
+          "p95_ms": 2.060759,
+          "max_ms": 2.287138,
+          "stddev_ms": 0.3070285254181804
+        }
+      },
+      "peak_traced_bytes": {
+        "png_encode": 564375,
+        "webp_encode_wrapper": 263437,
+        "sic_compile_reference": 2991477,
+        "sic_render_reference": 4727889
+      },
+      "throughput_megapixels_per_second": {
+        "sic_compile_reference": 0.07176365281566914,
+        "sic_render_reference": 43.35507717352805
+      },
+      "fidelity": {
+        "sic_exact": true,
+        "webp_exact": true,
+        "different_pixels": 0,
+        "mean_absolute_channel_error": 0,
+        "maximum_channel_error": 0
+      },
+      "sha256": {
+        "rgba": "f83cc92eb9791c026b6f440afb5545df9adf50abd2cf45f6505771170c51e0e0",
+        "png": "478922f7e916f48c4f4a3f43fc9e2abfece9d3ea909154a5e0fe96ce3cecc4bd",
+        "webp_lossless": "c48547ae4631600d6975fac25cb60bc4b1cf0693860d3e1c201c3b2b41815774",
+        "sic": "069daa7c816d8edb8fc9006cf84ad69a4fb92015fe6b34ee4b696154619c3ab6"
+      }
+    },
+    {
+      "case": "b_vertical_stripes",
+      "class": "B",
+      "width": 256,
+      "height": 256,
+      "pixels": 65536,
+      "unique_colors": 2,
+      "rgba_entropy_bits_per_pixel": 1.0,
+      "horizontal_repetition": 0.9411764705882353,
+      "local_variation": 0.029411764705882353,
+      "selector_score": 0.9565716911764707,
+      "selector_choice": "SIC",
+      "sizes_bytes": {
+        "raw_rgba": 262144,
+        "png": 689,
+        "webp_lossless": 52,
+        "sic": 156
+      },
+      "bits_per_pixel": {
+        "png": 0.0841064453125,
+        "webp_lossless": 0.00634765625,
+        "sic": 0.01904296875
+      },
+      "ratios": {
+        "sic_to_png": 0.22641509433962265,
+        "sic_to_webp": 3.0,
+        "png_to_webp": 13.25
+      },
+      "savings_percent": {
+        "sic_vs_png": 77.35849056603774,
+        "sic_vs_webp": -200.0
+      },
+      "instruction_count": 3,
+      "strategy": "tiled-pattern",
+      "candidates": [
+        {
+          "strategy": "merged-rectangles",
+          "bytes": 244,
+          "instruction_count": 10
+        },
+        {
+          "strategy": "tiled-pattern",
+          "bytes": 156,
+          "instruction_count": 3
+        }
+      ],
+      "measured_choice_without_webp": "SIC",
+      "measured_choice_with_webp": "WebP",
+      "timings": {
+        "png_encode": {
+          "samples": 7,
+          "min_ms": 928.066868,
+          "median_ms": 1260.182505,
+          "mean_ms": 1325.055679,
+          "p95_ms": 1677.428753,
+          "max_ms": 1677.428753,
+          "stddev_ms": 302.3726894140829
+        },
+        "webp_lossless_encode": {
+          "samples": 7,
+          "min_ms": 14.075437,
+          "median_ms": 15.173948,
+          "mean_ms": 14.956275999999999,
+          "p95_ms": 15.422835,
+          "max_ms": 15.422835,
+          "stddev_ms": 0.43883558804376155
+        },
+        "sic_compile_reference": {
+          "samples": 7,
+          "min_ms": 440.602538,
+          "median_ms": 462.626664,
+          "mean_ms": 460.3074142857143,
+          "p95_ms": 483.81967,
+          "max_ms": 483.81967,
+          "stddev_ms": 12.834899128994637
+        },
+        "sic_render_reference": {
+          "samples": 15,
+          "min_ms": 75.407925,
+          "median_ms": 102.635424,
+          "mean_ms": 101.63996853333333,
+          "p95_ms": 107.183264,
+          "max_ms": 114.491488,
+          "stddev_ms": 7.877944954478342
+        }
+      },
+      "peak_traced_bytes": {
+        "png_encode": 564428,
+        "webp_encode_wrapper": 263197,
+        "sic_compile_reference": 2991573,
+        "sic_render_reference": 4732072
+      },
+      "throughput_megapixels_per_second": {
+        "sic_compile_reference": 0.1423744175437539,
+        "sic_render_reference": 0.6447857171316138
+      },
+      "fidelity": {
+        "sic_exact": true,
+        "webp_exact": true,
+        "different_pixels": 0,
+        "mean_absolute_channel_error": 0,
+        "maximum_channel_error": 0
+      },
+      "sha256": {
+        "rgba": "769d02be5e0787913accd2913cc7438f456cba9f70f0b2db288a2c71088f966b",
+        "png": "6bd8bd8db4046df96f5f2f33f396476d675c2b1bb039731fba18cff01af9ab41",
+        "webp_lossless": "e49c46c3a8cc2e244cccede34fa217a7a08622e63f7eaf24d4d619f637c39999",
+        "sic": "01ccbb3f6bebd48f4cf30a62e7706878a0e69fcae9e3d88657108d05a1247f95"
+      }
+    },
+    {
+      "case": "c_checkerboard_8px",
+      "class": "C",
+      "width": 256,
+      "height": 256,
+      "pixels": 65536,
+      "unique_colors": 2,
+      "rgba_entropy_bits_per_pixel": 1.0,
+      "horizontal_repetition": 0.8784313725490196,
+      "local_variation": 0.12156862745098039,
+      "selector_score": 0.8898069852941176,
+      "selector_choice": "SIC",
+      "sizes_bytes": {
+        "raw_rgba": 262144,
+        "png": 875,
+        "webp_lossless": 66,
+        "sic": 204
+      },
+      "bits_per_pixel": {
+        "png": 0.1068115234375,
+        "webp_lossless": 0.008056640625,
+        "sic": 0.02490234375
+      },
+      "ratios": {
+        "sic_to_png": 0.23314285714285715,
+        "sic_to_webp": 3.090909090909091,
+        "png_to_webp": 13.257575757575758
+      },
+      "savings_percent": {
+        "sic_vs_png": 76.68571428571428,
+        "sic_vs_webp": -209.0909090909091
+      },
+      "instruction_count": 3,
+      "strategy": "tiled-pattern",
+      "candidates": [
+        {
+          "strategy": "merged-rectangles",
+          "bytes": 12340,
+          "instruction_count": 514
+        },
+        {
+          "strategy": "tiled-pattern",
+          "bytes": 204,
+          "instruction_count": 3
+        }
+      ],
+      "measured_choice_without_webp": "SIC",
+      "measured_choice_with_webp": "WebP",
+      "timings": {
+        "png_encode": {
+          "samples": 7,
+          "min_ms": 942.636952,
+          "median_ms": 1089.00827,
+          "mean_ms": 1175.4612101428572,
+          "p95_ms": 1882.652409,
+          "max_ms": 1882.652409,
+          "stddev_ms": 294.3345886443905
+        },
+        "webp_lossless_encode": {
+          "samples": 7,
+          "min_ms": 5.447175,
+          "median_ms": 5.696163,
+          "mean_ms": 6.129574571428571,
+          "p95_ms": 8.646844,
+          "max_ms": 8.646844,
+          "stddev_ms": 1.0436864429805475
+        },
+        "sic_compile_reference": {
+          "samples": 7,
+          "min_ms": 493.601967,
+          "median_ms": 573.61528,
+          "mean_ms": 571.641009,
+          "p95_ms": 636.312761,
+          "max_ms": 636.312761,
+          "stddev_ms": 45.48432958570857
+        },
+        "sic_render_reference": {
+          "samples": 15,
+          "min_ms": 35.918628,
+          "median_ms": 43.903441,
+          "mean_ms": 44.83023226666667,
+          "p95_ms": 55.202314,
+          "max_ms": 58.392238,
+          "stddev_ms": 5.499872944314859
+        }
+      },
+      "peak_traced_bytes": {
+        "png_encode": 564646,
+        "webp_encode_wrapper": 263171,
+        "sic_compile_reference": 3100143,
+        "sic_render_reference": 4732720
+      },
+      "throughput_megapixels_per_second": {
+        "sic_compile_reference": 0.11464537877477575,
+        "sic_render_reference": 1.4618706325269033
+      },
+      "fidelity": {
+        "sic_exact": true,
+        "webp_exact": true,
+        "different_pixels": 0,
+        "mean_absolute_channel_error": 0,
+        "maximum_channel_error": 0
+      },
+      "sha256": {
+        "rgba": "98a83c429f3c3611e96088bda58e5427942aec4e693a5e7d382b1e2cbb7728d0",
+        "png": "5ec0b53c1ba2960f668869000b5d5e49a71f0bc2e8bf317ad6e505c9dfcb41d5",
+        "webp_lossless": "4d12d792b431d71070fdd8d5681ea20578a7ab39270e94822d7d9932b4244b95",
+        "sic": "c4c719a8003b2bc3dcd0bb6324ebe5116894047cceabaa95864b547f29785131"
+      }
+    },
+    {
+      "case": "c_pixel_art_tiles",
+      "class": "C",
+      "width": 256,
+      "height": 256,
+      "pixels": 65536,
+      "unique_colors": 6,
+      "rgba_entropy_bits_per_pixel": 2.28879335329676,
+      "horizontal_repetition": 0.9294117647058824,
+      "local_variation": 0.07058823529411765,
+      "selector_score": 0.9341268382352941,
+      "selector_choice": "SIC",
+      "sizes_bytes": {
+        "raw_rgba": 262144,
+        "png": 1219,
+        "webp_lossless": 200,
+        "sic": 2628
+      },
+      "bits_per_pixel": {
+        "png": 0.1488037109375,
+        "webp_lossless": 0.0244140625,
+        "sic": 0.32080078125
+      },
+      "ratios": {
+        "sic_to_png": 2.155865463494668,
+        "sic_to_webp": 13.14,
+        "png_to_webp": 6.095
+      },
+      "savings_percent": {
+        "sic_vs_png": -115.58654634946679,
+        "sic_vs_webp": -1214.0
+      },
+      "instruction_count": 3,
+      "strategy": "tiled-pattern",
+      "candidates": [
+        {
+          "strategy": "merged-rectangles",
+          "bytes": 7732,
+          "instruction_count": 322
+        },
+        {
+          "strategy": "tiled-pattern",
+          "bytes": 2628,
+          "instruction_count": 3
+        }
+      ],
+      "measured_choice_without_webp": "PNG",
+      "measured_choice_with_webp": "WebP",
+      "timings": {
+        "png_encode": {
+          "samples": 7,
+          "min_ms": 875.291367,
+          "median_ms": 1115.748533,
+          "mean_ms": 1112.3720522857143,
+          "p95_ms": 1303.59046,
+          "max_ms": 1303.59046,
+          "stddev_ms": 138.7992841263835
+        },
+        "webp_lossless_encode": {
+          "samples": 7,
+          "min_ms": 3.357902,
+          "median_ms": 3.45441,
+          "mean_ms": 3.7126702857142857,
+          "p95_ms": 4.578731,
+          "max_ms": 4.578731,
+          "stddev_ms": 0.43506047710362367
+        },
+        "sic_compile_reference": {
+          "samples": 7,
+          "min_ms": 533.183236,
+          "median_ms": 622.98112,
+          "mean_ms": 623.8178340000001,
+          "p95_ms": 715.423131,
+          "max_ms": 715.423131,
+          "stddev_ms": 56.36390874505203
+        },
+        "sic_render_reference": {
+          "samples": 15,
+          "min_ms": 19.052228,
+          "median_ms": 21.562101,
+          "mean_ms": 21.662431533333333,
+          "p95_ms": 23.899703,
+          "max_ms": 25.60914,
+          "stddev_ms": 1.5408498924307048
+        }
+      },
+      "peak_traced_bytes": {
+        "png_encode": 564990,
+        "webp_encode_wrapper": 263305,
+        "sic_compile_reference": 3062023,
+        "sic_render_reference": 4769080
+      },
+      "throughput_megapixels_per_second": {
+        "sic_compile_reference": 0.10505631039717918,
+        "sic_render_reference": 3.025329815776021
+      },
+      "fidelity": {
+        "sic_exact": true,
+        "webp_exact": true,
+        "different_pixels": 0,
+        "mean_absolute_channel_error": 0,
+        "maximum_channel_error": 0
+      },
+      "sha256": {
+        "rgba": "945548f7e323a6d3056d23dfb822a28f0ae7bbfc227bdefbf45200b5692e180e",
+        "png": "c21ceb8167bf2515539360aff89a5aff0b6099c35003d2d5730356bc66e0de49",
+        "webp_lossless": "e3428ee6eb228e4fa79de1f7d5042687b3df3776324235c67c26c292a6c32dde",
+        "sic": "6264bf70696247d2a5bf3bd12e8c38fb2856d812fe6dc06a02218e2dad6b5bfc"
+      }
+    },
+    {
+      "case": "d_linear_gradient",
+      "class": "D",
+      "width": 256,
+      "height": 256,
+      "pixels": 65536,
+      "unique_colors": 256,
+      "rgba_entropy_bits_per_pixel": 8.0,
+      "horizontal_repetition": 0.0,
+      "local_variation": 0.5,
+      "selector_score": 0.175,
+      "selector_choice": "PNG",
+      "sizes_bytes": {
+        "raw_rgba": 262144,
+        "png": 666,
+        "webp_lossless": 70,
+        "sic": 96
+      },
+      "bits_per_pixel": {
+        "png": 0.081298828125,
+        "webp_lossless": 0.008544921875,
+        "sic": 0.01171875
+      },
+      "ratios": {
+        "sic_to_png": 0.14414414414414414,
+        "sic_to_webp": 1.3714285714285714,
+        "png_to_webp": 9.514285714285714
+      },
+      "savings_percent": {
+        "sic_vs_png": 85.58558558558559,
+        "sic_vs_webp": -37.142857142857146
+      },
+      "instruction_count": 3,
+      "strategy": "linear-gradient",
+      "candidates": [
+        {
+          "strategy": "merged-rectangles",
+          "bytes": 6172,
+          "instruction_count": 257
+        },
+        {
+          "strategy": "linear-gradient",
+          "bytes": 96,
+          "instruction_count": 3
+        },
+        {
+          "strategy": "tiled-pattern",
+          "bytes": 6252,
+          "instruction_count": 3
+        }
+      ],
+      "measured_choice_without_webp": "SIC",
+      "measured_choice_with_webp": "WebP",
+      "timings": {
+        "png_encode": {
+          "samples": 7,
+          "min_ms": 822.33302,
+          "median_ms": 1188.149353,
+          "mean_ms": 1219.3595614285714,
+          "p95_ms": 1536.046156,
+          "max_ms": 1536.046156,
+          "stddev_ms": 272.7965246052292
+        },
+        "webp_lossless_encode": {
+          "samples": 7,
+          "min_ms": 10.144216,
+          "median_ms": 10.667842,
+          "mean_ms": 10.544574571428571,
+          "p95_ms": 10.878228,
+          "max_ms": 10.878228,
+          "stddev_ms": 0.2413833230722202
+        },
+        "sic_compile_reference": {
+          "samples": 7,
+          "min_ms": 521.827409,
+          "median_ms": 606.726217,
+          "mean_ms": 601.81754,
+          "p95_ms": 656.343835,
+          "max_ms": 656.343835,
+          "stddev_ms": 43.803877963987496
+        },
+        "sic_render_reference": {
+          "samples": 15,
+          "min_ms": 844.888466,
+          "median_ms": 1309.724317,
+          "mean_ms": 1280.1987871333333,
+          "p95_ms": 1396.930231,
+          "max_ms": 1409.155619,
+          "stddev_ms": 132.4759015447408
+        }
+      },
+      "peak_traced_bytes": {
+        "png_encode": 564405,
+        "webp_encode_wrapper": 263175,
+        "sic_compile_reference": 3059487,
+        "sic_render_reference": 4726789
+      },
+      "throughput_megapixels_per_second": {
+        "sic_compile_reference": 0.1088967928718063,
+        "sic_render_reference": 0.05119204974936005
+      },
+      "fidelity": {
+        "sic_exact": true,
+        "webp_exact": true,
+        "different_pixels": 0,
+        "mean_absolute_channel_error": 0,
+        "maximum_channel_error": 0
+      },
+      "sha256": {
+        "rgba": "0bc524b835221321ea4f86e53052fe0f4cda35df3119c3c4f1f9d63596d01f4e",
+        "png": "3ef68b453a1e460078f6207f47d5ec5a68d1a6935804a796f58d73f4a549dd5c",
+        "webp_lossless": "32893b5e2221d51883193c9bb180e217d33f2e13b505141696d288d258580b24",
+        "sic": "31269411ae40ec8d4934490ffb3190f01c76ab76a69c656f555a319924211ba7"
+      }
+    },
+    {
+      "case": "f_radial_illustration",
+      "class": "F",
+      "width": 256,
+      "height": 256,
+      "pixels": 65536,
+      "unique_colors": 255,
+      "rgba_entropy_bits_per_pixel": 7.682294182369643,
+      "horizontal_repetition": 0.20674019607843136,
+      "local_variation": 0.7932598039215686,
+      "selector_score": 0.18645680147058827,
+      "selector_choice": "PNG",
+      "sizes_bytes": {
+        "raw_rgba": 262144,
+        "png": 14102,
+        "webp_lossless": 11088,
+        "sic": 918124
+      },
+      "bits_per_pixel": {
+        "png": 1.721435546875,
+        "webp_lossless": 1.353515625,
+        "sic": 112.07568359375
+      },
+      "ratios": {
+        "sic_to_png": 65.10594241951496,
+        "sic_to_webp": 82.80339105339105,
+        "png_to_webp": 1.2718253968253967
+      },
+      "savings_percent": {
+        "sic_vs_png": -6410.594241951496,
+        "sic_vs_webp": -8180.339105339105
+      },
+      "instruction_count": 38255,
+      "strategy": "merged-rectangles",
+      "candidates": [
+        {
+          "strategy": "merged-rectangles",
+          "bytes": 918124,
+          "instruction_count": 38255
+        }
+      ],
+      "measured_choice_without_webp": "PNG",
+      "measured_choice_with_webp": "WebP",
+      "timings": {
+        "png_encode": {
+          "samples": 7,
+          "min_ms": 1051.484809,
+          "median_ms": 1113.171714,
+          "mean_ms": 1208.7523007142859,
+          "p95_ms": 1804.869746,
+          "max_ms": 1804.869746,
+          "stddev_ms": 245.88744385787936
+        },
+        "webp_lossless_encode": {
+          "samples": 7,
+          "min_ms": 33.607458,
+          "median_ms": 35.320938,
+          "mean_ms": 35.00458571428572,
+          "p95_ms": 36.972628,
+          "max_ms": 36.972628,
+          "stddev_ms": 1.2638275174655205
+        },
+        "sic_compile_reference": {
+          "samples": 7,
+          "min_ms": 1143.07019,
+          "median_ms": 1291.363631,
+          "mean_ms": 1294.2681771428572,
+          "p95_ms": 1627.977854,
+          "max_ms": 1627.977854,
+          "stddev_ms": 151.46314532673685
+        },
+        "sic_render_reference": {
+          "samples": 15,
+          "min_ms": 375.19157,
+          "median_ms": 467.041909,
+          "mean_ms": 456.155762,
+          "p95_ms": 487.707945,
+          "max_ms": 497.783558,
+          "stddev_ms": 33.95479701708088
+        }
+      },
+      "peak_traced_bytes": {
+        "png_encode": 577713,
+        "webp_encode_wrapper": 285026,
+        "sic_compile_reference": 20580026,
+        "sic_render_reference": 5645073
+      },
+      "throughput_megapixels_per_second": {
+        "sic_compile_reference": 0.050635564682331165,
+        "sic_render_reference": 0.14367022289197787
+      },
+      "fidelity": {
+        "sic_exact": true,
+        "webp_exact": true,
+        "different_pixels": 0,
+        "mean_absolute_channel_error": 0,
+        "maximum_channel_error": 0
+      },
+      "sha256": {
+        "rgba": "822704bf54054c63f848aaadf54c4ad36f66ba6c7f9fba6ae45ecf8c321a89e0",
+        "png": "7defdb7f346433750260b9731d9f29f118ba33bb17d78f5407b0fc6952c374f4",
+        "webp_lossless": "8a38a19297bb8b1a41d8acfa2ff5b232d55451537d09414a41ed119920776006",
+        "sic": "0886db0eae7b21f1c973128a64bb67ea5d3b9e9e68db1707c0fd9320e469d8b4"
+      }
+    },
+    {
+      "case": "g_photo_like",
+      "class": "G",
+      "width": 256,
+      "height": 256,
+      "pixels": 65536,
+      "unique_colors": 60915,
+      "rgba_entropy_bits_per_pixel": 15.841822925263225,
+      "horizontal_repetition": 0.0030177696078431374,
+      "local_variation": 0.9963694852941176,
+      "selector_score": 0.0029304534313725596,
+      "selector_choice": "PNG",
+      "sizes_bytes": {
+        "raw_rgba": 262144,
+        "png": 120978,
+        "webp_lossless": 97076,
+        "sic": 1561396
+      },
+      "bits_per_pixel": {
+        "png": 14.767822265625,
+        "webp_lossless": 11.85009765625,
+        "sic": 190.60009765625
+      },
+      "ratios": {
+        "sic_to_png": 12.906445800062821,
+        "sic_to_webp": 16.084263875726236,
+        "png_to_webp": 1.246219456920351
+      },
+      "savings_percent": {
+        "sic_vs_png": -1190.644580006282,
+        "sic_vs_webp": -1508.4263875726238
+      },
+      "instruction_count": 65058,
+      "strategy": "merged-rectangles",
+      "candidates": [
+        {
+          "strategy": "merged-rectangles",
+          "bytes": 1561396,
+          "instruction_count": 65058
+        }
+      ],
+      "measured_choice_without_webp": "PNG",
+      "measured_choice_with_webp": "WebP",
+      "timings": {
+        "png_encode": {
+          "samples": 7,
+          "min_ms": 1060.394316,
+          "median_ms": 1194.340802,
+          "mean_ms": 1203.1378418571428,
+          "p95_ms": 1378.458612,
+          "max_ms": 1378.458612,
+          "stddev_ms": 89.75103534419358
+        },
+        "webp_lossless_encode": {
+          "samples": 7,
+          "min_ms": 206.953697,
+          "median_ms": 218.509944,
+          "mean_ms": 221.28749657142856,
+          "p95_ms": 249.297968,
+          "max_ms": 249.297968,
+          "stddev_ms": 13.836419987042385
+        },
+        "sic_compile_reference": {
+          "samples": 7,
+          "min_ms": 1355.885052,
+          "median_ms": 1373.346742,
+          "mean_ms": 1407.155868,
+          "p95_ms": 1559.429302,
+          "max_ms": 1559.429302,
+          "stddev_ms": 66.7918805120528
+        },
+        "sic_render_reference": {
+          "samples": 15,
+          "min_ms": 589.992138,
+          "median_ms": 761.692359,
+          "mean_ms": 728.9773724666667,
+          "p95_ms": 814.817418,
+          "max_ms": 921.800293,
+          "stddev_ms": 90.35124598940858
+        }
+      },
+      "peak_traced_bytes": {
+        "png_encode": 1012487,
+        "webp_encode_wrapper": 457002,
+        "sic_compile_reference": 35600919,
+        "sic_render_reference": 6288377
+      },
+      "throughput_megapixels_per_second": {
+        "sic_compile_reference": 0.04657337647544813,
+        "sic_render_reference": 0.08990128154217393
+      },
+      "fidelity": {
+        "sic_exact": true,
+        "webp_exact": true,
+        "different_pixels": 0,
+        "mean_absolute_channel_error": 0,
+        "maximum_channel_error": 0
+      },
+      "sha256": {
+        "rgba": "63df41069e4261e7154e51145b56f0fce168fdbe8031bed27722652d985889c5",
+        "png": "1947d091c1559f6e2ee0fe54b337bb51abff5798bd3eba3547d59bde2fe9a16e",
+        "webp_lossless": "20c9523d3bd4753f140a3b26d10d835f3ae353324a3e646e06d04a1d37468e52",
+        "sic": "8e85fa94c803bdc44926755cf1e021ab4020942deab568a59c6dd07e0ec226a9"
+      }
+    },
+    {
+      "case": "g_noise",
+      "class": "G",
+      "width": 256,
+      "height": 256,
+      "pixels": 65536,
+      "unique_colors": 65413,
+      "rgba_entropy_bits_per_pixel": 15.996234819221463,
+      "horizontal_repetition": 0.0,
+      "local_variation": 1.0,
+      "selector_score": 0,
+      "selector_choice": "PNG",
+      "sizes_bytes": {
+        "raw_rgba": 262144,
+        "png": 230370,
+        "webp_lossless": 196688,
+        "sic": 1572844
+      },
+      "bits_per_pixel": {
+        "png": 28.121337890625,
+        "webp_lossless": 24.009765625,
+        "sic": 191.99755859375
+      },
+      "ratios": {
+        "sic_to_png": 6.827468854451534,
+        "sic_to_webp": 7.9966444317904495,
+        "png_to_webp": 1.1712458309607094
+      },
+      "savings_percent": {
+        "sic_vs_png": -582.7468854451535,
+        "sic_vs_webp": -699.664443179045
+      },
+      "instruction_count": 65535,
+      "strategy": "merged-rectangles",
+      "candidates": [
+        {
+          "strategy": "merged-rectangles",
+          "bytes": 1572844,
+          "instruction_count": 65535
+        }
+      ],
+      "measured_choice_without_webp": "PNG",
+      "measured_choice_with_webp": "WebP",
+      "timings": {
+        "png_encode": {
+          "samples": 7,
+          "min_ms": 898.545889,
+          "median_ms": 1227.175118,
+          "mean_ms": 1172.8413057142857,
+          "p95_ms": 1404.834345,
+          "max_ms": 1404.834345,
+          "stddev_ms": 184.523172222358
+        },
+        "webp_lossless_encode": {
+          "samples": 7,
+          "min_ms": 37.67108,
+          "median_ms": 39.553442,
+          "mean_ms": 42.14713585714286,
+          "p95_ms": 57.926972,
+          "max_ms": 57.926972,
+          "stddev_ms": 6.6036742431654645
+        },
+        "sic_compile_reference": {
+          "samples": 7,
+          "min_ms": 1260.964938,
+          "median_ms": 1321.528657,
+          "mean_ms": 1331.4040635714287,
+          "p95_ms": 1445.639622,
+          "max_ms": 1445.639622,
+          "stddev_ms": 57.68476072567916
+        },
+        "sic_render_reference": {
+          "samples": 15,
+          "min_ms": 568.118749,
+          "median_ms": 714.541873,
+          "mean_ms": 695.0978185333333,
+          "p95_ms": 747.415744,
+          "max_ms": 770.727085,
+          "stddev_ms": 54.05949141918074
+        }
+      },
+      "peak_traced_bytes": {
+        "png_encode": 1121911,
+        "webp_encode_wrapper": 656226,
+        "sic_compile_reference": 35804718,
+        "sic_render_reference": 6299825
+      },
+      "throughput_megapixels_per_second": {
+        "sic_compile_reference": 0.04922322365773976,
+        "sic_render_reference": 0.09428313289528362
+      },
+      "fidelity": {
+        "sic_exact": true,
+        "webp_exact": true,
+        "different_pixels": 0,
+        "mean_absolute_channel_error": 0,
+        "maximum_channel_error": 0
+      },
+      "sha256": {
+        "rgba": "913bbb7996ed0ea775101ca750865fdbf940136ad8d7956342c56589f3afcf59",
+        "png": "5ae385a5c0ecd543669e0fc297a82d8f22230296ffaecd966f931ef80cdf571a",
+        "webp_lossless": "eb0f2562b9fcc31837b8fe0f059e7c1d8276f8dc3a552f110904a961e67db1e0",
+        "sic": "1f850fc82641c51684b9af8454e889626654273234df675de102609d1047ad5e"
+      }
+    }
+  ]
+}
