@@ -24,9 +24,9 @@ public sealed class FunctionalCurveRasterizerTests
     [Fact]
     public void MaskFourSampleCoverageUsesFixedRationalOffsets()
     {
-        FunctionalNode[] nodes=[new(FunctionalOpcode.InputX,FunctionalValueType.Scalar),new(FunctionalOpcode.InputY,FunctionalValueType.Scalar),
-            new(FunctionalOpcode.Constant,FunctionalValueType.Scalar,immediate:.5f),new(FunctionalOpcode.Subtract,FunctionalValueType.Scalar,[0,2])];
-        var expression=FunctionalExpression.CreateValidated(nodes,[],3,FunctionalValueType.Scalar,new(0,0,2,1),FunctionalSearchLimits.Conservative());
+        FunctionalNode[] nodes=[new(FunctionalOpcode.InputX,FunctionalValueType.Scalar),
+            new(FunctionalOpcode.Constant,FunctionalValueType.Scalar,immediate:.5f),new(FunctionalOpcode.Subtract,FunctionalValueType.Scalar,[0,1])];
+        var expression=FunctionalExpression.CreateValidated(nodes,[],2,FunctionalValueType.Scalar,new(0,0,2,1),FunctionalSearchLimits.Conservative());
         var compiled=FunctionalExpressionCompiler.Compile(expression).Expression;
         var image=new FunctionalRasterizer().RasterizeMask(2,1,compiled,FunctionalApplication.Fill(new(1,2,3,255)),FunctionalCoveragePolicy.FixedFourSamples,new());
         Assert.Equal((byte)128,image.Pixels[3]); Assert.Equal((byte)0,image.Pixels[7]);

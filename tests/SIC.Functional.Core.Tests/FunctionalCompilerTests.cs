@@ -52,4 +52,29 @@ public sealed class FunctionalCompilerTests
             Assert.True(float.IsFinite(FunctionalEvaluator.Evaluate(compiled, seed + 0.5f, 0).Value));
         }
     }
+
+    [Fact]
+    public void CanonicalFormIncludesEvaluationBounds()
+    {
+        FunctionalExpression At(FunctionalBounds bounds) => FunctionalExpression.CreateValidated(
+            [new(FunctionalOpcode.Constant, FunctionalValueType.Scalar, immediate: -1)], [], 0,
+            FunctionalValueType.Scalar, bounds, FunctionalSearchLimits.Conservative());
+        string first = FunctionalExpressionCompiler.Compile(At(new(0, 0, 2, 2))).Expression.CanonicalForm;
+        string second = FunctionalExpressionCompiler.Compile(At(new(1, 0, 2, 2))).Expression.CanonicalForm;
+        Assert.NotEqual(first, second);
+    }
+
+    [Fact]
+    public void CompilerRejectsUnreachableNodesBeforeEvaluation()
+    {
+        var expression = Create(
+            new(FunctionalOpcode.Constant, FunctionalValueType.Scalar, immediate: -1),
+            new(FunctionalOpcode.Constant, FunctionalValueType.Scalar, immediate: float.MaxValue),
+            new(FunctionalOpcode.Multiply, FunctionalValueType.Scalar, [1, 1]));
+        var result = FunctionalExpressionCompiler.Compile(FunctionalExpression.CreateValidated(
+            expression.Nodes, expression.Parameters, 0, FunctionalValueType.Scalar,
+            expression.EvaluationBounds, expression.Limits));
+        Assert.False(result.Success);
+        Assert.Contains(result.Errors, error => error.Code == "UnreachableNode");
+    }
 }

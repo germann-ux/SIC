@@ -2,9 +2,11 @@ namespace SIC.Functional.Core
 
 open System
 open System.Globalization
+open SIC.Functional.Contracts.Geometry
 
 module internal FunctionalCanonicalForm =
     let private f (value: single) = (if value = 0.0f then 0.0f else value).ToString("R", CultureInfo.InvariantCulture)
+    let private i (value: int) = value.ToString(CultureInfo.InvariantCulture)
     let operation = function
         | Constant v -> $"const({f v})"
         | InputX -> "x"
@@ -22,7 +24,7 @@ module internal FunctionalCanonicalForm =
         | SegmentSdf(x,y,ax,ay,bx,by,r) -> $"segment({x},{y},{ax},{ay},{bx},{by},{r})"
         | MakeVec2(x,y) -> $"vec2({x},{y})"
 
-    let create (nodes: SemanticNode array) (parameters: single array) root =
+    let create (nodes: SemanticNode array) (parameters: single array) root (bounds: FunctionalBounds) =
         let forms = Array.zeroCreate<string> nodes.Length
         let ordered name a b =
             let left, right = forms[a], forms[b]
@@ -46,4 +48,4 @@ module internal FunctionalCanonicalForm =
                 | SegmentSdf(x,y,ax,ay,bx,by,r) -> $"segment({forms[x]},{forms[y]},{forms[ax]},{forms[ay]},{forms[bx]},{forms[by]},{forms[r]})"
                 | MakeVec2(x,y) -> $"vec2({forms[x]},{forms[y]})"
         let ps = parameters |> Array.map f |> String.concat ","
-        $"v1|{forms[root]}|p:{ps}"
+        $"v1|{forms[root]}|p:{ps}|b:{i bounds.X},{i bounds.Y},{i bounds.Width},{i bounds.Height}"

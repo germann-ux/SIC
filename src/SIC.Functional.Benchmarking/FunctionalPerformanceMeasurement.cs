@@ -16,8 +16,9 @@ public static class FunctionalPerformanceMeasurement
     public static FunctionalPerformanceResult MeasureEvaluator(CompiledFunctionalExpression expression, int samples)
     {
         if (samples <= 0) throw new ArgumentOutOfRangeException(nameof(samples));
+        var workspace=FunctionalEvaluator.CreateWorkspace(expression);
         long before=GC.GetAllocatedBytesForCurrentThread(); var watch=Stopwatch.StartNew(); ulong work=0;
-        for(int i=0;i<samples;i++) work=checked(work+FunctionalEvaluator.Evaluate(expression,(i&255)+.5f,((i>>8)&255)+.5f).WorkUnits);
+        for(int i=0;i<samples;i++) { _=FunctionalEvaluator.EvaluateValue(expression,workspace,(i&255)+.5f,((i>>8)&255)+.5f); work=checked(work+(ulong)expression.NodeCount); }
         watch.Stop(); return Result("evaluator",samples,before,watch.Elapsed,work);
     }
 

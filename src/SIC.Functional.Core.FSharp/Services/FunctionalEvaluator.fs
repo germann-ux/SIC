@@ -14,12 +14,21 @@ type FunctionalVec2EvaluationResult(x: single, y: single, workUnits: uint64) =
     member _.Y = y
     member _.WorkUnits = workUnits
 
+[<Sealed>]
+type FunctionalEvaluationWorkspace internal (expression: CompiledFunctionalExpression) =
+    let first, second = Array.zeroCreate<single> expression.NodeCount, Array.zeroCreate<single> expression.NodeCount
+    member internal _.Expression = expression
+    member internal _.First = first
+    member internal _.Second = second
+
 [<AbstractClass; Sealed>]
 type FunctionalEvaluator private () =
-    static member private EvaluateAll(expression: CompiledFunctionalExpression, x: single, y: single, t: single) =
+    static member private EvaluateAll(expression: CompiledFunctionalExpression, workspace: FunctionalEvaluationWorkspace, x: single, y: single, t: single) =
         ArgumentNullException.ThrowIfNull expression
+        ArgumentNullException.ThrowIfNull workspace
+        if not (Object.ReferenceEquals(expression, workspace.Expression)) then invalidArg "workspace" "The workspace belongs to a different compiled expression."
         if not (Single.IsFinite x && Single.IsFinite y && Single.IsFinite t) then invalidArg "x" "Coordinates must be finite."
-        let first, second = Array.zeroCreate expression.NodeCount, Array.zeroCreate expression.NodeCount
+        let first, second = workspace.First, workspace.Second
         let value i = first[i]
         for index = 0 to expression.NodeCount - 1 do
             let mutable yResult = 0.0f
@@ -53,14 +62,32 @@ type FunctionalEvaluator private () =
             if not (Single.IsFinite result && Single.IsFinite yResult) then raise (ArithmeticException($"Node {index} produced a non-finite value."))
             first[index] <- if result = 0.0f then 0.0f else result
             second[index] <- if yResult = 0.0f then 0.0f else yResult
-        first, second
+        ()
+
+    static member CreateWorkspace(expression: CompiledFunctionalExpression) =
+        ArgumentNullException.ThrowIfNull expression
+        FunctionalEvaluationWorkspace(expression)
 
     static member Evaluate(expression: CompiledFunctionalExpression, x: single, y: single) =
+        let workspace = FunctionalEvaluator.CreateWorkspace(expression)
+        FunctionalEvaluator.Evaluate(expression, workspace, x, y)
+
+    static member Evaluate(expression: CompiledFunctionalExpression, workspace: FunctionalEvaluationWorkspace, x: single, y: single) =
+        let value = FunctionalEvaluator.EvaluateValue(expression, workspace, x, y)
+        FunctionalEvaluationResult(value, uint64 expression.NodeCount)
+
+    static member EvaluateValue(expression: CompiledFunctionalExpression, workspace: FunctionalEvaluationWorkspace, x: single, y: single) =
+        ArgumentNullException.ThrowIfNull expression
         if expression.OutputType <> FunctionalValueType.Scalar then invalidArg "expression" "A scalar expression is required."
-        let first, _ = FunctionalEvaluator.EvaluateAll(expression, x, y, 0.0f)
-        FunctionalEvaluationResult(first[expression.Root], uint64 expression.NodeCount)
+        FunctionalEvaluator.EvaluateAll(expression, workspace, x, y, 0.0f)
+        workspace.First[expression.Root]
 
     static member EvaluateVec2(expression: CompiledFunctionalExpression, t: single) =
+        let workspace = FunctionalEvaluator.CreateWorkspace(expression)
+        FunctionalEvaluator.EvaluateVec2(expression, workspace, t)
+
+    static member EvaluateVec2(expression: CompiledFunctionalExpression, workspace: FunctionalEvaluationWorkspace, t: single) =
+        ArgumentNullException.ThrowIfNull expression
         if expression.OutputType <> FunctionalValueType.Vec2 then invalidArg "expression" "A Vec2 expression is required."
-        let first, second = FunctionalEvaluator.EvaluateAll(expression, 0.0f, 0.0f, t)
-        FunctionalVec2EvaluationResult(first[expression.Root], second[expression.Root], uint64 expression.NodeCount)
+        FunctionalEvaluator.EvaluateAll(expression, workspace, 0.0f, 0.0f, t)
+        FunctionalVec2EvaluationResult(workspace.First[expression.Root], workspace.Second[expression.Root], uint64 expression.NodeCount)

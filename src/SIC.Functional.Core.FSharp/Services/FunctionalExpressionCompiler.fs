@@ -35,8 +35,16 @@ type FunctionalExpressionCompiler private () =
                 if depth > expression.Limits.MaximumDepth then errors.Add(FunctionalCompilationError("DepthLimit", index, "Maximum depth exceeded."))
                 semantic[index] <- { Operation = FunctionalContractMapping.mapOperation node; Depth = depth; IsVec2 = node.OutputType = FunctionalValueType.Vec2 }
         if errors.Count = 0 && expression.Nodes[int expression.RootNode].OutputType <> expression.OutputType then errors.Add(FunctionalCompilationError("RootType", int expression.RootNode, "Declared output type does not match the root node."))
+        if errors.Count = 0 then
+            let reachable = Array.create expression.Nodes.Length false
+            reachable[int expression.RootNode] <- true
+            for index = int expression.RootNode downto 0 do
+                if reachable[index] then
+                    for input in expression.Nodes[index].Inputs do reachable[int input] <- true
+            for index = 0 to reachable.Length - 1 do
+                if not reachable[index] then errors.Add(FunctionalCompilationError("UnreachableNode", index, "Every node must contribute to the declared root."))
         if errors.Count > 0 then FunctionalCompilationResult(null, errors.ToArray())
         else
             let parameters = expression.Parameters |> Seq.toArray
-            let canonical = FunctionalCanonicalForm.create semantic parameters (int expression.RootNode)
+            let canonical = FunctionalCanonicalForm.create semantic parameters (int expression.RootNode) expression.EvaluationBounds
             FunctionalCompilationResult(CompiledFunctionalExpression(semantic, parameters, int expression.RootNode, expression.EvaluationBounds, canonical, expression.Limits.MaximumRenderWork, expression.OutputType), Array.empty)

@@ -17,4 +17,12 @@ public sealed class FunctionalExpressionTests
         Assert.Throws<ArgumentException>(() => FunctionalExpression.CreateValidated(expression.Nodes, [float.NaN], 0,
             FunctionalValueType.Scalar, expression.EvaluationBounds, expression.Limits));
     }
+
+    [Fact]
+    public void FactoryRejectsDefaultBoundsThatBypassTheStructConstructor()
+    {
+        Assert.Throws<ArgumentException>(() => FunctionalExpression.CreateValidated(
+            [new(FunctionalOpcode.Constant, FunctionalValueType.Scalar, immediate: 0)], [], 0,
+            FunctionalValueType.Scalar, default, FunctionalSearchLimits.Conservative()));
+    }
 }

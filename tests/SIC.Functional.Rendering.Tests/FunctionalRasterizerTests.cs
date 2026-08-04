@@ -33,4 +33,44 @@ public sealed class FunctionalRasterizerTests
         byte[] Render() => new FunctionalRasterizer().RasterizeMask(4, 2, compiled, FunctionalApplication.Fill(new SicColor(1,2,3,255)), FunctionalCoveragePolicy.BinaryPixelCenter, new()).Pixels.ToArray();
         Assert.Equal(Render(), Render());
     }
+
+    [Fact]
+    public void ReusedWorkCounterIsComparedPerRender()
+    {
+        var expression = FunctionalExpression.CreateValidated(
+            [new(FunctionalOpcode.Constant, FunctionalValueType.Scalar, immediate: -1)], [], 0,
+            FunctionalValueType.Scalar, new(0, 0, 2, 2), FunctionalSearchLimits.Conservative());
+        var compiled = FunctionalExpressionCompiler.Compile(expression).Expression;
+        var counter = new FunctionalRenderWorkCounter(); var rasterizer = new FunctionalRasterizer();
+        rasterizer.RasterizeMask(2, 2, compiled, FunctionalApplication.Fill(new(1, 2, 3, 255)), FunctionalCoveragePolicy.BinaryPixelCenter, counter);
+        rasterizer.RasterizeMask(2, 2, compiled, FunctionalApplication.Fill(new(1, 2, 3, 255)), FunctionalCoveragePolicy.BinaryPixelCenter, counter);
+        Assert.Equal((ulong)8, counter.DynamicUnits);
+    }
+
+    [Fact]
+    public void WorkLimitIsCheckedBeforeAllocatingLargeCanvas()
+    {
+        var limits = new FunctionalSearchLimits(8, 8, 0, 1);
+        var expression = FunctionalExpression.CreateValidated(
+            [new(FunctionalOpcode.Constant, FunctionalValueType.Scalar, immediate: -1)], [], 0,
+            FunctionalValueType.Scalar, new(0, 0, 8192, 8192), limits);
+        var compiled = FunctionalExpressionCompiler.Compile(expression).Expression;
+        Assert.Throws<InvalidOperationException>(() => new FunctionalRasterizer().RasterizeMask(
+            8192, 8192, compiled, FunctionalApplication.Fill(new(1, 2, 3, 255)),
+            FunctionalCoveragePolicy.BinaryPixelCenter, new()));
+    }
+
+    [Fact]
+    public void RasterSamplesReuseOneEvaluationWorkspace()
+    {
+        var expression = FunctionalExpression.CreateValidated(
+            [new(FunctionalOpcode.Constant, FunctionalValueType.Scalar, immediate: -1)], [], 0,
+            FunctionalValueType.Scalar, new(0, 0, 128, 128), FunctionalSearchLimits.Conservative());
+        var compiled = FunctionalExpressionCompiler.Compile(expression).Expression;
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        _ = new FunctionalRasterizer().RasterizeMask(128, 128, compiled, FunctionalApplication.Fill(new(1, 2, 3, 255)),
+            FunctionalCoveragePolicy.BinaryPixelCenter, new());
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.InRange(allocated, 128L * 128 * 4, 512_000);
+    }
 }

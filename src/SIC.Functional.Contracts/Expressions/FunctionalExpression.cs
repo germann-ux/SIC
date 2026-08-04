@@ -38,6 +38,17 @@ public sealed class FunctionalExpression
         if (rootNode >= nodeCopy.Length) throw new ArgumentOutOfRangeException(nameof(rootNode));
         if (parameterCopy.Length > limits.MaximumParameters) throw new ArgumentException("Parameter count exceeds the configured limit.", nameof(parameters));
         if (parameterCopy.Any(value => !float.IsFinite(value))) throw new ArgumentException("Parameters must be finite.", nameof(parameters));
+        if (evaluationBounds.Width <= 0 || evaluationBounds.Height <= 0)
+            throw new ArgumentException("Evaluation bounds must have positive dimensions.", nameof(evaluationBounds));
+        try
+        {
+            _ = checked(evaluationBounds.X + evaluationBounds.Width);
+            _ = checked(evaluationBounds.Y + evaluationBounds.Height);
+        }
+        catch (OverflowException exception)
+        {
+            throw new ArgumentException("Evaluation bounds overflow their coordinate range.", nameof(evaluationBounds), exception);
+        }
         return new(nodeCopy, parameterCopy, rootNode, outputType, evaluationBounds, limits);
     }
 }

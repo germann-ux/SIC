@@ -8,8 +8,8 @@ public sealed class ArchitectureTests
         string[] stable = ["SIC.Contracts", "SIC.Rendering", "SIC.Runtime", "SIC.Format", "SIC.Validation"];
         foreach (string name in stable)
         {
-            var assembly = AppDomain.CurrentDomain.GetAssemblies().SingleOrDefault(candidate => candidate.GetName().Name == name);
-            if (assembly is null) continue;
+            var assembly = System.Reflection.Assembly.Load(new System.Reflection.AssemblyName(name));
+            Assert.Equal(name, assembly.GetName().Name);
             Assert.DoesNotContain(assembly.GetReferencedAssemblies(), reference => reference.Name!.StartsWith("SIC.Functional.", StringComparison.Ordinal));
         }
     }
