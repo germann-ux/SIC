@@ -31,7 +31,7 @@ public sealed class FunctionalBenchmarkRunnerTests
         var runner = new FunctionalBenchmarkRunner();
         foreach (var item in corpus.Where(value => value.Id is "H" or "I"))
         {
-            var result = runner.Run(item.Id, item.Image, new(500,400,450), FunctionalSynthesisProfile.ConservativeExact(), item.Seed);
+            var result = runner.Run(item.Id, item.Image, new(500, 400, 450), FunctionalSynthesisProfile.ConservativeExact(), item.Seed);
             Assert.Null(result.FunctionalEstimatedBytes);
         }
     }
@@ -39,13 +39,32 @@ public sealed class FunctionalBenchmarkRunnerTests
     [Fact]
     public void EvaluatorAndRasterizerAreMeasuredSeparatelyAgainstPredeclaredThresholds()
     {
-        var expression=FunctionalExpression.CreateValidated([new(FunctionalOpcode.Constant,FunctionalValueType.Scalar,immediate:-1)],[],0,
-            FunctionalValueType.Scalar,new(0,0,16,16),FunctionalSearchLimits.Conservative());
-        var compiled=FunctionalExpressionCompiler.Compile(expression).Expression;
-        var evaluator=FunctionalPerformanceMeasurement.MeasureEvaluator(compiled,1024);
-        var rasterizer=FunctionalPerformanceMeasurement.MeasureRasterizer(16,16,compiled,FunctionalApplication.Fill(new(1,2,3,255)));
-        Assert.True(evaluator.MegaPixelsPerSecond>=FunctionalPerformanceMeasurement.MinimumEvaluatorMegaPixelsPerSecond);
-        Assert.True(rasterizer.MegaPixelsPerSecond>=FunctionalPerformanceMeasurement.MinimumRasterizerMegaPixelsPerSecond);
-        Assert.Equal("evaluator",evaluator.Stage); Assert.Equal("rasterizer",rasterizer.Stage);
+        var expression = FunctionalExpression.CreateValidated([new(FunctionalOpcode.Constant, FunctionalValueType.Scalar, immediate: -1)], [], 0,
+            FunctionalValueType.Scalar, new(0, 0, 16, 16), FunctionalSearchLimits.Conservative());
+        var compiled = FunctionalExpressionCompiler.Compile(expression).Expression;
+        var evaluator = FunctionalPerformanceMeasurement.MeasureEvaluator(compiled, 1024);
+        var rasterizer = FunctionalPerformanceMeasurement.MeasureRasterizer(16, 16, compiled, FunctionalApplication.Fill(new(1, 2, 3, 255)));
+        Assert.True(evaluator.MegaPixelsPerSecond >= FunctionalPerformanceMeasurement.MinimumEvaluatorMegaPixelsPerSecond);
+        Assert.True(rasterizer.MegaPixelsPerSecond >= FunctionalPerformanceMeasurement.MinimumRasterizerMegaPixelsPerSecond);
+        Assert.Equal("evaluator", evaluator.Stage); Assert.Equal("rasterizer", rasterizer.Stage);
+    }
+
+    [Fact]
+    public void SmokeRunKeepsWebpUnavailableWithoutSuppressingFunctionalEvidence()
+    {
+        var circle = FunctionalCorpus.Create(16, 99).Single(item => item.Id == "C");
+        var execution = new FunctionalBenchmarkRunner().RunDetailed(circle.Id, circle.Image,
+            new FunctionalBaselineSizes(500, 400, null), FunctionalSynthesisProfile.ConservativeExact(), 99);
+        Assert.Null(execution.Result.Baselines.WebpLosslessBytes);
+        Assert.NotNull(execution.Result.FunctionalEstimatedBytes);
+        Assert.NotNull(execution.FunctionalRgba);
+        Assert.Equal(execution.Result.FunctionalRgbaSha256,
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(execution.FunctionalRgba!)).ToLowerInvariant());
+        Assert.Equal("PotentialValueEstimateOnly", execution.Result.Decision);
+        Assert.NotEmpty(execution.Result.CanonicalForms);
+        Assert.True(execution.Result.Performance.AllocatedBytes >= 0);
+        Assert.True(double.IsFinite(execution.Result.Performance.MegaPixelsPerSecond));
+        Assert.Contains("unavailable", FunctionalBenchmarkRunner.ToMarkdown(execution.Result));
+        Assert.Contains("functional_rgba_sha256", FunctionalBenchmarkRunner.ToCsv(execution.Result));
     }
 }

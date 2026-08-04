@@ -22,6 +22,8 @@ coverage/
 coverage.cobertura.xml
 
 # Benchmark/generated outputs
+# Raw runs are reproducible scratch data. Curated, versioned conclusions live in
+# benchmarks/reports/ instead.
 benchmarks/results/
 BenchmarkDotNet.Artifacts/
 

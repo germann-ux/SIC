@@ -5,16 +5,17 @@
   "source": "SIC.Functional.Benchmarking.FunctionalCorpus.Create",
   "license": "Repository test fixture",
   "seed": 1729,
+  "resolutions": [16, 32, 64, 256],
   "cases": [
-    { "id": "A", "category": "line" },
-    { "id": "B", "category": "quadratic" },
-    { "id": "C", "category": "circle" },
-    { "id": "D", "category": "perforated" },
-    { "id": "E", "category": "closed-contour" },
-    { "id": "F", "category": "unsupported-gradient" },
-    { "id": "G", "category": "texture" },
-    { "id": "H", "category": "irregular" },
-    { "id": "I", "category": "photograph-proxy" },
-    { "id": "J", "category": "adversarial-dag-proxy" }
+    { "id": "A", "category": "line", "provenance": "deterministic generator", "license": "repository test fixture" },
+    { "id": "B", "category": "quadratic", "provenance": "deterministic generator", "license": "repository test fixture" },
+    { "id": "C", "category": "circle", "provenance": "deterministic generator", "license": "repository test fixture" },
+    { "id": "D", "category": "perforated", "provenance": "deterministic generator", "license": "repository test fixture" },
+    { "id": "E", "category": "closed-contour", "provenance": "deterministic generator", "license": "repository test fixture" },
+    { "id": "F", "category": "unsupported-gradient", "provenance": "deterministic generator", "license": "repository test fixture" },
+    { "id": "G", "category": "texture", "provenance": "deterministic generator", "license": "repository test fixture" },
+    { "id": "H", "category": "irregular", "provenance": "seeded generator", "license": "repository test fixture" },
+    { "id": "I", "category": "photograph-proxy", "provenance": "seeded generator", "license": "repository test fixture" },
+    { "id": "J", "category": "adversarial-dag-proxy", "provenance": "seeded generator", "license": "repository test fixture" }
   ]
 }

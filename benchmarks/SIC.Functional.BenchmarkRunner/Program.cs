@@ -38,7 +38,10 @@ internal static class FunctionalBenchmarkCli
 
             foreach (int resolution in options.Resolutions)
             {
-                IReadOnlyList<FunctionalCorpusCase> corpus = FunctionalCorpus.Create(resolution, options.Seed)
+                IReadOnlyList<FunctionalCorpusCase> generated = manifest.Source?.EndsWith("CreateBlind", StringComparison.Ordinal) == true
+                    ? FunctionalCorpus.CreateBlind(resolution, options.Seed)
+                    : FunctionalCorpus.Create(resolution, options.Seed);
+                IReadOnlyList<FunctionalCorpusCase> corpus = generated
                     .Where(item => manifest.CaseIds.Count == 0 || manifest.CaseIds.Contains(item.Id))
                     .ToArray();
 
@@ -48,7 +51,7 @@ internal static class FunctionalBenchmarkCli
                 }
             }
 
-            BenchmarkRunReport report = new("sic-functional-benchmark-runner-v1", manifest, environment, options, results);
+            BenchmarkRunReport report = new("sic-functional-benchmark-runner-v2", manifest, environment, options, results);
             string json = JsonSerializer.Serialize(report, JsonOptions);
             await File.WriteAllTextAsync(Path.Combine(options.OutputPath, "results.json"), json);
             await File.WriteAllTextAsync(Path.Combine(options.OutputPath, "results.csv"), CsvWriter.Write(results));
@@ -70,13 +73,15 @@ internal static class FunctionalBenchmarkCli
         string stem = $"{item.Id}_{resolution}";
         string sourcePath = Path.Combine(options.OutputPath, "artifacts", "sources", stem + ".rgba");
         await File.WriteAllBytesAsync(sourcePath, item.Image.Pixels.ToArray());
-        ArtifactInfo source = ArtifactInfo.FromFile(sourcePath);
+        ArtifactInfo source = ArtifactInfo.FromFile(sourcePath, options.OutputPath);
 
         List<string> errors = [];
+        List<string> warnings = [];
         ArtifactInfo? sic = null;
         ArtifactInfo? png = null;
         ArtifactInfo? webp = null;
         FunctionalBenchmarkResult? functional = null;
+        ArtifactInfo? functionalRgba = null;
 
         try
         {
@@ -89,7 +94,7 @@ internal static class FunctionalBenchmarkCli
             {
                 string path = Path.Combine(options.OutputPath, "artifacts", "sic", stem + ".sic");
                 await File.WriteAllBytesAsync(path, exact.SerializedBytes);
-                sic = ArtifactInfo.FromFile(path);
+                sic = ArtifactInfo.FromFile(path, options.OutputPath);
             }
         }
         catch (Exception ex)
@@ -102,7 +107,7 @@ internal static class FunctionalBenchmarkCli
             string path = Path.Combine(options.OutputPath, "artifacts", "png", stem + ".png");
             await File.WriteAllBytesAsync(path, PngRgbaEncoder.Encode(item.Image));
             LosslessArtifactVerifier.VerifyGeneratedPngRgba(item.Image, path);
-            png = ArtifactInfo.FromFile(path);
+            png = ArtifactInfo.FromFile(path, options.OutputPath);
         }
         catch (Exception ex)
         {
@@ -115,13 +120,14 @@ internal static class FunctionalBenchmarkCli
         }
         catch (Exception ex)
         {
-            errors.Add($"WebP baseline unavailable: {ex.Message}");
+            string message = $"WebP baseline unavailable: {ex.Message}";
+            if (options.RequireWebp) errors.Add(message); else warnings.Add(message);
         }
 
-        if (sic is not null && png is not null && webp is not null)
+        if (sic is not null && png is not null)
         {
-            FunctionalBaselineSizes baselines = new(sic.Bytes, png.Bytes, webp.Bytes);
-            functional = new FunctionalBenchmarkRunner().Run(
+            FunctionalBaselineSizes baselines = new(sic.Bytes, png.Bytes, webp?.Bytes);
+            FunctionalBenchmarkExecution execution = new FunctionalBenchmarkRunner().RunDetailed(
                 item.Id,
                 item.Image,
                 baselines,
@@ -129,9 +135,19 @@ internal static class FunctionalBenchmarkCli
                     ? FunctionalSynthesisProfile.ConservativeExact()
                     : FunctionalSynthesisProfile.ConservativeLossy(),
                 options.Seed);
+            functional = execution.Result;
+            if (execution.FunctionalRgba is not null)
+            {
+                string path = Path.Combine(options.OutputPath, "artifacts", "rgba-functional", stem + ".rgba");
+                await File.WriteAllBytesAsync(path, execution.FunctionalRgba);
+                functionalRgba = ArtifactInfo.FromFile(path, options.OutputPath);
+                if (!StringComparer.Ordinal.Equals(functionalRgba.Sha256, functional.FunctionalRgbaSha256))
+                    errors.Add("Persisted functional RGBA hash does not match the measured artifact hash.");
+            }
         }
 
-        return new(item.Id, item.Category, resolution, source, sic, png, webp, functional, errors);
+        return new(item.Id, item.Category, resolution, source, sic, png, webp, functionalRgba,
+            functional, warnings, errors);
     }
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
@@ -157,6 +173,7 @@ internal static class FunctionalBenchmarkCli
         Optional:
           --sic-baseline-dir <path>    Reserved for externally supplied SIC baselines.
           --webp-baseline-dir <path>   Directory containing <case>_<resolution>.webp.
+          --require-webp true|false    Require verified WebP for gate runs (default: false).
         """;
 }
 
@@ -167,6 +184,7 @@ internal sealed record BenchmarkOptions(
     int Seed,
     string? SicBaselineDir,
     string? WebpBaselineDir,
+    bool RequireWebp,
     string OutputPath)
 {
     public static BenchmarkOptions Parse(string[] args)
@@ -197,6 +215,11 @@ internal sealed record BenchmarkOptions(
         if (profile is not ("exact" or "lossy")) throw new ArgumentException("--profile must be exact or lossy.");
         if (!int.TryParse(Required(values, "--seed"), out int seed)) throw new ArgumentException("--seed must be an integer.");
 
+        bool requireWebp = false;
+        if (values.TryGetValue("--require-webp", out string? requireWebpText) &&
+            !bool.TryParse(requireWebpText, out requireWebp))
+            throw new ArgumentException("--require-webp must be true or false.");
+
         return new(
             Path.GetFullPath(corpus),
             resolutions,
@@ -204,6 +227,7 @@ internal sealed record BenchmarkOptions(
             seed,
             OptionalDirectory(values, "--sic-baseline-dir"),
             OptionalDirectory(values, "--webp-baseline-dir"),
+            requireWebp,
             Path.GetFullPath(Required(values, "--output")));
     }
 
@@ -361,10 +385,13 @@ internal sealed record ToolSnapshot(bool Available, string? Path, string? Versio
 
 internal sealed record ArtifactInfo(string Path, int Bytes, string Sha256)
 {
-    public static ArtifactInfo FromFile(string path)
+    public static ArtifactInfo FromFile(string path, string? relativeTo = null)
     {
         byte[] bytes = File.ReadAllBytes(path);
-        return new(System.IO.Path.GetFullPath(path), bytes.Length, Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
+        string reportedPath = relativeTo is null
+            ? System.IO.Path.GetFullPath(path)
+            : System.IO.Path.GetRelativePath(relativeTo, path).Replace('\\', '/');
+        return new(reportedPath, bytes.Length, Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
     }
 }
 
@@ -376,7 +403,9 @@ internal sealed record BenchmarkCaseResult(
     ArtifactInfo? SicExact,
     ArtifactInfo? Png,
     ArtifactInfo? WebpLossless,
+    ArtifactInfo? FunctionalRgba,
     FunctionalBenchmarkResult? Functional,
+    IReadOnlyList<string> Warnings,
     IReadOnlyList<string> Errors);
 
 internal sealed record BenchmarkRunReport(
@@ -397,7 +426,7 @@ internal static class WebpBaseline
             string target = Path.Combine(options.OutputPath, "artifacts", "webp", stem + ".webp");
             File.Copy(supplied, target, overwrite: true);
             await LosslessArtifactVerifier.VerifyWebpRgbaAsync(image, target, options.OutputPath, stem);
-            return ArtifactInfo.FromFile(target);
+            return ArtifactInfo.FromFile(target, options.OutputPath);
         }
 
         ToolSnapshot cwebp = ToolSnapshot.Capture("cwebp");
@@ -422,7 +451,7 @@ internal static class WebpBaseline
             throw new InvalidOperationException(await process.StandardError.ReadToEndAsync());
 
         await LosslessArtifactVerifier.VerifyWebpRgbaAsync(image, webp, options.OutputPath, stem);
-        return ArtifactInfo.FromFile(webp);
+        return ArtifactInfo.FromFile(webp, options.OutputPath);
     }
 }
 
@@ -659,7 +688,7 @@ internal static class CsvWriter
 {
     public static string Write(IReadOnlyList<BenchmarkCaseResult> results)
     {
-        StringBuilder builder = new("case,category,resolution,source_sha256,sic_exact_bytes,png_bytes,webp_lossless_bytes,functional_estimated_bytes,scope,canonical_hash,errors\n");
+        StringBuilder builder = new("case,category,resolution,source_sha256,functional_rgba_sha256,sic_exact_bytes,png_bytes,webp_lossless_bytes,functional_estimated_bytes,scope,decision,canonical_hash,warnings,errors\n");
         foreach (BenchmarkCaseResult result in results)
         {
             builder.AppendJoin(',',
@@ -667,12 +696,15 @@ internal static class CsvWriter
                 Escape(result.Category),
                 result.Resolution,
                 Escape(result.SourceRgba.Sha256),
+                Escape(result.FunctionalRgba?.Sha256 ?? ""),
                 result.SicExact?.Bytes.ToString() ?? "",
                 result.Png?.Bytes.ToString() ?? "",
                 result.WebpLossless?.Bytes.ToString() ?? "",
                 result.Functional?.FunctionalEstimatedBytes?.ToString() ?? "",
                 result.Functional?.EstimateScope?.ToString() ?? "",
+                result.Functional?.Decision ?? "Rejected",
                 result.Functional?.CanonicalHash ?? "",
+                Escape(string.Join("; ", result.Warnings)),
                 Escape(string.Join("; ", result.Errors)));
             builder.AppendLine();
         }
@@ -697,11 +729,13 @@ internal static class MarkdownWriter
         builder.AppendLine($"- Seed: `{report.Options.Seed}`");
         builder.AppendLine($"- Corpus: `{report.Corpus.Id}`");
         builder.AppendLine();
-        builder.AppendLine("| Case | Resolution | SIC Exact | PNG | WebP lossless | Functional estimate | Scope | Status |");
-        builder.AppendLine("|---|---:|---:|---:|---:|---:|---|---|");
+        builder.AppendLine("| Case | Resolution | SIC Exact | PNG | WebP lossless | Functional estimate | Scope | Decision | Status |");
+        builder.AppendLine("|---|---:|---:|---:|---:|---:|---|---|---|");
         foreach (BenchmarkCaseResult result in report.Results)
         {
-            string status = result.Errors.Count == 0 ? "ok" : string.Join("; ", result.Errors);
+            string status = result.Errors.Count == 0
+                ? result.Warnings.Count == 0 ? "ok" : string.Join("; ", result.Warnings)
+                : string.Join("; ", result.Errors);
             builder.Append('|').Append(result.CaseId)
                 .Append('|').Append(result.Resolution)
                 .Append('|').Append(result.SicExact?.Bytes.ToString() ?? "missing")
@@ -709,6 +743,7 @@ internal static class MarkdownWriter
                 .Append('|').Append(result.WebpLossless?.Bytes.ToString() ?? "missing")
                 .Append('|').Append(result.Functional?.FunctionalEstimatedBytes?.ToString() ?? "rejected")
                 .Append('|').Append(result.Functional?.EstimateScope?.ToString() ?? "n/a")
+                .Append('|').Append(result.Functional?.Decision ?? "Rejected")
                 .Append('|').Append(status.Replace("|", "/", StringComparison.Ordinal))
                 .AppendLine("|");
         }

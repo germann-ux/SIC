@@ -85,6 +85,7 @@ $environment = [ordered]@{
     dotnetSdks = Invoke-Capture { dotnet --list-sdks }
     pythonVersion = if ($null -eq $python) { $null } else { Invoke-Capture { & $python.Source --version } }
     gitCommit = Invoke-Capture { git rev-parse HEAD }
+    gitStatus = Invoke-Capture { git status --short }
     os = [ordered]@{
         platform = [System.Runtime.InteropServices.RuntimeInformation]::OSDescription
         architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()

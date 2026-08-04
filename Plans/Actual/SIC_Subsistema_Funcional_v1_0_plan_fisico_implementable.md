@@ -102,7 +102,7 @@ No se integra en `SIC0` ni en el renderer estable como extension silenciosa.
 
 Cambios fisicos:
 
-- Ejecutar `eng/run-functional-readiness.ps1` y versionar una carpeta de resultado candidata bajo `benchmarks/results/<fecha>_<commit>_functional_readiness/`.
+- Ejecutar `eng/run-functional-readiness.ps1` bajo `benchmarks/results/<fecha>_<commit>_functional_readiness/`; esta carpeta es evidencia local regenerable y no se versiona. Publicar únicamente sus conclusiones durables bajo `benchmarks/reports/functional/<fecha>-<commit>-gate/`.
 - Confirmar que el inventario `tests/test-inventory.md` coincide con discovery real.
 - Documentar en el reporte si `cwebp`/`dwebp` estan disponibles; si no, marcar WebP como baseline ausente, no como cero.
 - Anotar el SHA completo del commit, SDK, runtime, SO y arquitectura.
@@ -311,7 +311,7 @@ Cambios fisicos:
 - Persistir resultados bajo:
 
 ```text
-benchmarks/results/<fecha>_<commit>_functional_gate/
+benchmarks/results/<fecha>_<commit>_functional_gate/  # local, regenerable
   environment.json
   corpus-manifest.json
   test-summary.json
@@ -319,6 +319,12 @@ benchmarks/results/<fecha>_<commit>_functional_gate/
   results.csv
   report.md
   artifacts/
+
+benchmarks/reports/functional/<fecha>-<commit>-gate/ # versionado
+  README.md
+  benchmark.md
+  blind-proxies.md
+  conformance.md
 ```
 
 Gate:

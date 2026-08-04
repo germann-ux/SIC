@@ -26,4 +26,4 @@ El test de ahorro usa valores constantes para SIC/PNG/WebP. Sirve para probar el
 
 ## Próximo punto de decisión
 
-Las condiciones para reabrir están enumeradas en [ADR-0001](../../Docs/Decisions/ADR-0001-functional-profile-disposition.md). Hasta cumplirlas, cualquier resultado debe etiquetarse como `EstimatedBytes` y ningún candidato funcional debe llegar al selector o la CLI estables.
+Las condiciones para reabrir están enumeradas en [ADR-0001](../../../Docs/Decisions/ADR-0001-functional-profile-disposition.md). Hasta cumplirlas, cualquier resultado debe etiquetarse como `EstimatedBytes` y ningún candidato funcional debe llegar al selector o la CLI estables.

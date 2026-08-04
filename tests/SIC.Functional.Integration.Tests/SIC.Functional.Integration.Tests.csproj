@@ -7,5 +7,9 @@
     <ProjectReference Include="..\..\src\SIC.Runtime\SIC.Runtime.csproj" />
     <ProjectReference Include="..\..\src\SIC.Format\SIC.Format.csproj" />
     <ProjectReference Include="..\..\src\SIC.Validation\SIC.Validation.csproj" />
+    <ProjectReference Include="..\..\src\SIC.Compiler\SIC.Compiler.csproj" />
+    <ProjectReference Include="..\..\src\SIC.Selection\SIC.Selection.csproj" />
+    <ProjectReference Include="..\..\src\SIC.Cli\SIC.Cli.csproj" />
+    <ProjectReference Include="..\..\src\SIC.Benchmarking\SIC.Benchmarking.csproj" />
   </ItemGroup>
 </Project>

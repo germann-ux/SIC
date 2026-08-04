@@ -5,11 +5,47 @@ using SIC.Functional.Synthesis.Analysis;
 
 namespace SIC.Functional.Synthesis.Families;
 
-public sealed record FunctionalFitContext(FunctionalRegion Region, FunctionalRasterSnapshot Source,
-    FunctionalSynthesisProfile Profile, CancellationToken CancellationToken);
+public sealed class FunctionalFitContext
+{
+    public FunctionalFitContext(FunctionalRegion region, FunctionalRasterSnapshot source,
+        FunctionalSynthesisProfile profile, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(region);
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(profile);
+        Region = region;
+        Source = source;
+        Profile = profile;
+        CancellationToken = cancellationToken;
+        Contour = FunctionalContourExtractor.Extract(region);
+        Moments = FunctionalRegionMoments.Calculate(region);
+        IterationBudget = profile.Limits.MaximumIterations;
+    }
 
-public sealed record FunctionalFitResult(IReadOnlyList<FunctionalExpression> Expressions, int Iterations,
-    IReadOnlyList<string> RejectionReasons);
+    public FunctionalRegion Region { get; }
+    public FunctionalRasterSnapshot Source { get; }
+    public FunctionalSynthesisProfile Profile { get; }
+    public CancellationToken CancellationToken { get; }
+    public IReadOnlyList<FunctionalContourPoint> Contour { get; }
+    public FunctionalRegionMoments Moments { get; }
+    public int IterationBudget { get; }
+}
+
+public sealed record FunctionalFitProposal(FunctionalExpression Expression, FunctionalApplicationMode ApplicationMode,
+    float StrokeWidth = 0, int CurveSubdivisions = 1)
+{
+    public static FunctionalFitProposal Mask(FunctionalExpression expression) =>
+        new(expression, FunctionalApplicationMode.FillMask);
+
+    public static FunctionalFitProposal Curve(FunctionalExpression expression, float strokeWidth, int subdivisions = 1) =>
+        new(expression, FunctionalApplicationMode.StrokeCurve, strokeWidth, subdivisions);
+}
+
+public sealed record FunctionalFitResult(IReadOnlyList<FunctionalFitProposal> Proposals, int Iterations,
+    IReadOnlyList<string> RejectionReasons)
+{
+    public IReadOnlyList<FunctionalExpression> Expressions => Proposals.Select(proposal => proposal.Expression).ToArray();
+}
 
 public interface IFunctionalFamily
 {

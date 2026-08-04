@@ -107,6 +107,32 @@
           "xunit.extensibility.core": "[2.9.2]"
         }
       },
+      "sic.benchmarking": {
+        "type": "Project",
+        "dependencies": {
+          "SIC.Compiler": "[1.0.0, )",
+          "SIC.Core.FSharp": "[1.0.0, )",
+          "SIC.Runtime": "[1.0.0, )"
+        }
+      },
+      "sic.cli": {
+        "type": "Project",
+        "dependencies": {
+          "SIC.Benchmarking": "[1.0.0, )",
+          "SIC.Compiler": "[1.0.0, )",
+          "SIC.Runtime": "[1.0.0, )",
+          "SIC.Selection": "[1.0.0, )"
+        }
+      },
+      "sic.compiler": {
+        "type": "Project",
+        "dependencies": {
+          "SIC.Contracts": "[1.0.0, )",
+          "SIC.Format": "[1.0.0, )",
+          "SIC.Rendering": "[1.0.0, )",
+          "SIC.Validation": "[1.0.0, )"
+        }
+      },
       "sic.contracts": {
         "type": "Project"
       },
@@ -167,6 +193,13 @@
           "SIC.Format": "[1.0.0, )",
           "SIC.Rendering": "[1.0.0, )",
           "SIC.Validation": "[1.0.0, )"
+        }
+      },
+      "sic.selection": {
+        "type": "Project",
+        "dependencies": {
+          "SIC.Compiler": "[1.0.0, )",
+          "SIC.Rendering": "[1.0.0, )"
         }
       },
       "sic.validation": {

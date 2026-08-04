@@ -14,6 +14,14 @@ powershell -ExecutionPolicy Bypass -File eng/run-functional-readiness.ps1
 
 El script registra entorno, restore bloqueado, build y pruebas en Debug/Release, descubrimiento de tests y benchmark funcional nativo con baselines PNG/WebP verificados.
 
+Para una ejecución de gate que falle si no están disponibles `cwebp` y `dwebp`:
+
+```text
+powershell -ExecutionPolicy Bypass -File eng/run-functional-readiness.ps1 -RequireWebp
+```
+
+El laboratorio funcional implementa gramática cerrada y tipada, trabajo estático de compilación/render, raster normativo de máscaras y curvas, fitting guiado por contorno/momentos, cuantización antes de medir, composición residual booleana y selección explicable mediante componentes `S/E/R/C/N`. Los campos de color, el corpus real licenciado y cualquier perfil serial continúan explícitamente fuera del gate; las estimaciones funcionales nunca se reportan como bytes serializados.
+
 ## Estado implementado
 
 El pipeline operativo separa lectura binaria, materialización/normalización, validación y ejecución. Actualmente incluye:
@@ -59,4 +67,4 @@ sic benchmark input.png [baseline.webp]
 
 El compilador PNG prioriza exactitud verificable: cada candidato se renderiza y compara antes de competir por tamaño. `PATT`, ruido, gradiente radial, rotación y contornos pertenecen a extensiones posteriores al perfil mínimo. El benchmark acepta un WebP pre-codificado para evitar fijar implícitamente un encoder, versión o política de calidad no comparable.
 
-Los resultados reproducibles más recientes están documentados en `benchmarks/results/2026-08-01_reference_report.md`; los datos sin redondear y hashes de cada artefacto están en el JSON contiguo.
+Las conclusiones versionadas y el historial de decisiones están organizados en `benchmarks/reports/`. Las ejecuciones completas, datos sin redondear y artefactos regenerables se escriben en `benchmarks/results/` y no se versionan.

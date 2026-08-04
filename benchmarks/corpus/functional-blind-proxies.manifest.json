@@ -1,0 +1,17 @@
+{
+  "schema": "sic-functional-corpus-manifest-v1",
+  "id": "functional-blind-proxies",
+  "description": "Deterministic held-out negative proxy corpus. It does not replace the licensed real-image gate corpus.",
+  "source": "SIC.Functional.Benchmarking.FunctionalCorpus.CreateBlind",
+  "license": "Repository test fixture",
+  "seed": 7919,
+  "resolutions": [32, 64, 256],
+  "blind": true,
+  "cases": [
+    { "id": "P", "category": "photograph-proxy", "provenance": "seeded correlated-color generator", "license": "repository test fixture" },
+    { "id": "T", "category": "texture", "provenance": "deterministic checker texture", "license": "repository test fixture" },
+    { "id": "U", "category": "ui-text-proxy", "provenance": "deterministic glyph proxy", "license": "repository test fixture" },
+    { "id": "N", "category": "noise", "provenance": "seeded binary generator", "license": "repository test fixture" },
+    { "id": "X", "category": "adversarial", "provenance": "deterministic modular pattern", "license": "repository test fixture" }
+  ]
+}

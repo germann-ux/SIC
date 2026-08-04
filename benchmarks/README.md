@@ -1,6 +1,6 @@
 # Benchmarks SIC
 
-Este directorio contiene benchmarks reproducibles y resultados versionados.
+Este directorio contiene los harnesses reproducibles, sus corpus y los informes que vale la pena conservar.
 
 ## Harness de referencia
 
@@ -20,11 +20,12 @@ python3 benchmarks/run_functional_reference_benchmarks.py
 
 Ejecuta un espejo semántico determinista del laboratorio `SIC.Functional.*` sobre el corpus A–J en 16², 32² y 64². Compara la estimación funcional contra bytes serializados SIC Exact, PNG y WebP lossless. No sustituye una ejecución .NET: el tamaño funcional sigue siendo estimado y los tiempos Python no representan el evaluator o rasterizador nativos.
 
-## Resultados versionados
+## Organización
 
-- `results/2026-08-01_reference_results.json`: fuente completa sin redondeos.
-- `results/2026-08-01_reference_results.csv`: tabla interoperable.
-- `results/2026-08-01_reference_report.md`: metodología, tablas y conclusiones.
-- `results/2026-08-04_functional_reference_results.json`: resultados funcionales sin redondear y metadatos de ejecución.
-- `results/2026-08-04_functional_reference_results.csv`: tabla funcional interoperable.
-- `results/2026-08-04_functional_reference_report.md`: conclusiones del benchmark funcional.
+- `corpus/`: manifiestos e insumos estables necesarios para reproducir las pruebas.
+- `results/`: salidas locales completas. Se ignoran en Git porque contienen JSON/CSV regenerables, imágenes, binarios, logs y TRX.
+- `reports/`: conclusiones humanas versionadas, agrupadas por referencia, decisión o gate.
+
+Un run de benchmark debe poder borrarse y regenerarse sin perder una decisión del proyecto. Cuando una ejecución cambie una decisión, se publica un informe Markdown compacto en `reports/`; los artefactos y datos crudos permanecen en `results/`.
+
+Consulta `reports/README.md` para el índice histórico.

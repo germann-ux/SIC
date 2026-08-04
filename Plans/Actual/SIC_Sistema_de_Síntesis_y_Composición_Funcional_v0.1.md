@@ -7,7 +7,7 @@
 **Última revisión:** 2026-08-03
 **Dictamen:** implementar como laboratorio opt-in; no modificar todavía el formato estable
 
-**Decisión final (2026-08-03):** no se autoriza perfil serial ni integración opt-in porque los Gates 1–4 no cuentan con evidencia ejecutada suficiente y Gate 3 todavía usa bytes estimados. Véanse `Docs/Decisions/ADR-0001-functional-profile-disposition.md` y `benchmarks/results/2026-08-03_functional_gate5_decision.md`.
+**Decisión final (2026-08-03):** no se autoriza perfil serial ni integración opt-in porque los Gates 1–4 no cuentan con evidencia ejecutada suficiente y Gate 3 todavía usa bytes estimados. Véanse `Docs/Decisions/ADR-0001-functional-profile-disposition.md` y `benchmarks/reports/decisions/2026-08-03-functional-gate-5.md`.
 
 ## 1. Objetivo y resultado esperado
 
