@@ -51,4 +51,4 @@ sic benchmark input.png [baseline.webp]
 
 El compilador PNG prioriza exactitud verificable: cada candidato se renderiza y compara antes de competir por tamaño. `PATT`, ruido, gradiente radial, rotación y contornos pertenecen a extensiones posteriores al perfil mínimo. El benchmark acepta un WebP pre-codificado para evitar fijar implícitamente un encoder, versión o política de calidad no comparable.
 
-Los resultados reproducibles más recientes están documentados en `benchmarks/results/2026-08-01_reference_report.md`; los datos sin redondear y hashes de cada artefacto están en el JSON contiguo.
+Los resultados reproducibles más recientes están documentados en `benchmarks/results/2026-08-04_reference_report.md`; los datos sin redondear y hashes de cada artefacto están en el JSON contiguo.

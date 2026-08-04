@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reproducible reference benchmark for SIC's exact multi-candidate compiler."""
 from __future__ import annotations
-import argparse, binascii, ctypes, csv, hashlib, json, math, os, platform, random, statistics, struct, time, tracemalloc, zlib
+import argparse, binascii, ctypes, csv, datetime, hashlib, json, math, os, platform, random, statistics, struct, time, tracemalloc, zlib
 from pathlib import Path
 
 W=H=256
@@ -206,15 +206,15 @@ def features(raw):
  return {'unique_colors':len(colors),'rgba_entropy_bits_per_pixel':entropy,'horizontal_repetition':rep,'local_variation':variation,'selector_score':score,'selector_choice':'SIC' if score>=.72 else 'PNG'}
 def sha(b):return hashlib.sha256(b).hexdigest()
 def main():
- ap=argparse.ArgumentParser(); ap.add_argument('--output',default='benchmarks/results/2026-08-01_reference_results.json'); args=ap.parse_args(); results=[]
+ ap=argparse.ArgumentParser(); ap.add_argument('--date',default=datetime.datetime.now(datetime.timezone.utc).date().isoformat(),help='UTC execution date recorded in the report (YYYY-MM-DD)'); ap.add_argument('--output',help='JSON destination (defaults to a date-stamped path)'); args=ap.parse_args(); results=[]
  for name,raw in datasets().items():
   png,png_t,png_mem=timed(lambda:encode_png(raw)); webp,webp_t,webp_mem=timed(lambda:encode_webp(raw)); compiled,sic_t,sic_mem=timed(lambda:compile_sic(raw)); sic,meta=compiled; rendered,render_t,render_mem=timed(lambda:render_sic_binary(sic),15,2); webp_dec=decode_webp(webp)
   assert rendered==raw, f'SIC fidelity failure: {name}'
   assert webp_dec==raw, f'WebP fidelity failure: {name}'
   px=W*H; results.append({'case':name,'class':name[0].upper(),'width':W,'height':H,'pixels':px,**features(raw),'sizes_bytes':{'raw_rgba':len(raw),'png':len(png),'webp_lossless':len(webp),'sic':len(sic)},'bits_per_pixel':{'png':len(png)*8/px,'webp_lossless':len(webp)*8/px,'sic':len(sic)*8/px},'ratios':{'sic_to_png':len(sic)/len(png),'sic_to_webp':len(sic)/len(webp),'png_to_webp':len(png)/len(webp)},'savings_percent':{'sic_vs_png':(1-len(sic)/len(png))*100,'sic_vs_webp':(1-len(sic)/len(webp))*100},'instruction_count':meta['instruction_count'],'strategy':meta['strategy'],'candidates':meta['candidates'],'measured_choice_without_webp':'SIC' if len(sic)<len(png) else 'PNG','measured_choice_with_webp':min((len(png),'PNG'),(len(webp),'WebP'),(len(sic),'SIC'))[1],'timings':{'png_encode':png_t,'webp_lossless_encode':webp_t,'sic_compile_reference':sic_t,'sic_render_reference':render_t},'peak_traced_bytes':{'png_encode':png_mem,'webp_encode_wrapper':webp_mem,'sic_compile_reference':sic_mem,'sic_render_reference':render_mem},'throughput_megapixels_per_second':{'sic_compile_reference':(px/1e6)/(sic_t['mean_ms']/1000),'sic_render_reference':(px/1e6)/(render_t['mean_ms']/1000)},'fidelity':{'sic_exact':True,'webp_exact':True,'different_pixels':0,'mean_absolute_channel_error':0,'maximum_channel_error':0},'sha256':{'rgba':sha(raw),'png':sha(png),'webp_lossless':sha(webp),'sic':sha(sic)}})
  version=LIB.WebPGetEncoderVersion(); webp_version=f'{version>>16}.{(version>>8)&255}.{version&255}'
- env={'timestamp_utc':'2026-08-01','platform':platform.platform(),'python':platform.python_version(),'processor':platform.processor(),'logical_cpus':os.cpu_count(),'libwebp':'libwebp.so','libwebp_version':webp_version,'dimensions':[W,H],'png':'stdlib zlib level 9 with adaptive PNG row filters','webp':'WebPEncodeLosslessRGBA (libwebp)','sic':'reference implementation matching exact horizontal-run compiler, v0.1 serializer, parser and renderer','warmups':2,'compile_repetitions':7,'render_repetitions':15}
- doc={'schema_version':1,'environment':env,'results':results}; path=Path(args.output); path.parent.mkdir(parents=True,exist_ok=True); path.write_text(json.dumps(doc,indent=2)+'\n')
+ env={'timestamp_utc':args.date,'platform':platform.platform(),'python':platform.python_version(),'processor':platform.processor(),'logical_cpus':os.cpu_count(),'libwebp':'libwebp.so','libwebp_version':webp_version,'dimensions':[W,H],'png':'stdlib zlib level 9 with adaptive PNG row filters','webp':'WebPEncodeLosslessRGBA (libwebp)','sic':'reference implementation matching exact horizontal-run compiler, v0.1 serializer, parser and renderer','warmups':2,'compile_repetitions':7,'render_repetitions':15}
+ doc={'schema_version':1,'environment':env,'results':results}; path=Path(args.output or f'benchmarks/results/{args.date}_reference_results.json'); path.parent.mkdir(parents=True,exist_ok=True); path.write_text(json.dumps(doc,indent=2)+'\n')
  csvpath=path.with_suffix('.csv'); fields=['case','class','unique_colors','rgba_entropy_bits_per_pixel','horizontal_repetition','local_variation','selector_score','strategy','measured_choice_without_webp','measured_choice_with_webp','instruction_count','png_bytes','webp_bytes','sic_bytes','sic_to_png','sic_to_webp','sic_vs_png_percent','sic_vs_webp_percent','compile_median_ms','render_median_ms','render_mpix_s']
  with csvpath.open('w',newline='') as f:
   w=csv.DictWriter(f,fieldnames=fields,lineterminator='\n');w.writeheader()
