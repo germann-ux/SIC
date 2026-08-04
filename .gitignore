@@ -1,11 +1,43 @@
+# Build outputs
 bin/
 obj/
+artifacts/
+publish/
+
+# IDE/editor state
 .vs/
-TestResults/
+.vscode/
+.idea/
 *.user
 *.suo
+*.userosscache
+*.sln.docstates
+
+# Test and coverage outputs
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+coverage/
+coverage.cobertura.xml
+
+# Benchmark/generated outputs
+benchmarks/results/
+BenchmarkDotNet.Artifacts/
+
+# Logs and caches
 *.log
 *.cache
 .codebase-memory/
+
+# Python helpers
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
