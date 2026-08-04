@@ -6,6 +6,14 @@ El contrato normativo implementado está congelado como **SIC Exact Core v0.1**;
 
 El laboratorio `SIC.Functional.*` permanece separado y desactivado. Gate 5 se cerró como **mantener experimental**, sin perfil serial, CLI ni integración con el selector; véase [ADR-0001](Docs/Decisions/ADR-0001-functional-profile-disposition.md).
 
+Para generar evidencia local antes de reabrir cualquier gate funcional:
+
+```text
+powershell -ExecutionPolicy Bypass -File eng/run-functional-readiness.ps1
+```
+
+El script registra entorno, restore bloqueado, build y pruebas en Debug/Release, descubrimiento de tests y benchmark funcional nativo con baselines PNG/WebP verificados.
+
 ## Estado implementado
 
 El pipeline operativo separa lectura binaria, materialización/normalización, validación y ejecución. Actualmente incluye:

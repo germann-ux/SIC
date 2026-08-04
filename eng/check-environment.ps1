@@ -7,6 +7,12 @@ $ErrorActionPreference = "Stop"
 function Get-CommandInfo([string]$Name) {
     $command = Get-Command $Name -ErrorAction SilentlyContinue
     if ($null -eq $command) {
+        $resolved = Find-ExecutableOnKnownPath $Name
+        if ($null -ne $resolved) {
+            $command = [pscustomobject]@{ Source = $resolved }
+        }
+    }
+    if ($null -eq $command) {
         return [ordered]@{
             available = $false
             path = $null
@@ -16,10 +22,10 @@ function Get-CommandInfo([string]$Name) {
 
     $version = $null
     try {
-        $version = (& $Name -version 2>&1 | Select-Object -First 1) -join ""
+        $version = (& $command.Source -version 2>&1 | Select-Object -First 1) -join ""
     } catch {
         try {
-            $version = (& $Name --version 2>&1 | Select-Object -First 1) -join ""
+            $version = (& $command.Source --version 2>&1 | Select-Object -First 1) -join ""
         } catch {
             $version = $null
         }
@@ -30,6 +36,34 @@ function Get-CommandInfo([string]$Name) {
         path = $command.Source
         version = $version
     }
+}
+
+function Find-ExecutableOnKnownPath([string]$Name) {
+    $paths = @(
+        [Environment]::GetEnvironmentVariable("PATH", "Process"),
+        [Environment]::GetEnvironmentVariable("PATH", "User"),
+        [Environment]::GetEnvironmentVariable("PATH", "Machine")
+    )
+    $extensions = if ($IsWindows -or $env:OS -eq "Windows_NT") { @("", ".exe") } else { @("") }
+    $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    foreach ($pathValue in $paths) {
+        if ([string]::IsNullOrWhiteSpace($pathValue)) {
+            continue
+        }
+        foreach ($directory in $pathValue.Split([IO.Path]::PathSeparator, [StringSplitOptions]::RemoveEmptyEntries)) {
+            $trimmed = $directory.Trim()
+            if ([string]::IsNullOrWhiteSpace($trimmed) -or -not $seen.Add($trimmed)) {
+                continue
+            }
+            foreach ($extension in $extensions) {
+                $candidate = Join-Path $trimmed ($Name + $extension)
+                if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+                    return $candidate
+                }
+            }
+        }
+    }
+    return $null
 }
 
 function Invoke-Capture([scriptblock]$Command) {

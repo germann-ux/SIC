@@ -101,6 +101,7 @@ internal static class FunctionalBenchmarkCli
         {
             string path = Path.Combine(options.OutputPath, "artifacts", "png", stem + ".png");
             await File.WriteAllBytesAsync(path, PngRgbaEncoder.Encode(item.Image));
+            LosslessArtifactVerifier.VerifyGeneratedPngRgba(item.Image, path);
             png = ArtifactInfo.FromFile(path);
         }
         catch (Exception ex)
@@ -312,14 +313,29 @@ internal sealed record ToolSnapshot(bool Available, string? Path, string? Versio
 
     private static string? FindOnPath(string name)
     {
-        string extension = OperatingSystem.IsWindows() ? ".exe" : "";
-        foreach (string directory in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(System.IO.Path.PathSeparator))
+        string[] extensions = OperatingSystem.IsWindows() ? ["", ".exe"] : [""];
+        foreach (string directory in EnumeratePathDirectories())
         {
             if (string.IsNullOrWhiteSpace(directory)) continue;
-            string candidate = System.IO.Path.Combine(directory, name + extension);
-            if (File.Exists(candidate)) return candidate;
+            foreach (string extension in extensions)
+            {
+                string candidate = System.IO.Path.Combine(directory, name + extension);
+                if (File.Exists(candidate)) return candidate;
+            }
         }
         return null;
+    }
+
+    private static IEnumerable<string> EnumeratePathDirectories()
+    {
+        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+        foreach (EnvironmentVariableTarget target in new[] { EnvironmentVariableTarget.Process, EnvironmentVariableTarget.User, EnvironmentVariableTarget.Machine })
+        {
+            string? path = Environment.GetEnvironmentVariable("PATH", target);
+            if (string.IsNullOrWhiteSpace(path)) path = Environment.GetEnvironmentVariable("Path", target);
+            foreach (string directory in (path ?? "").Split(System.IO.Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                if (seen.Add(directory)) yield return directory;
+        }
     }
 
     private static string CaptureVersion(string path)
@@ -380,15 +396,16 @@ internal static class WebpBaseline
             if (!File.Exists(supplied)) throw new FileNotFoundException("Supplied WebP baseline was not found.", supplied);
             string target = Path.Combine(options.OutputPath, "artifacts", "webp", stem + ".webp");
             File.Copy(supplied, target, overwrite: true);
+            await LosslessArtifactVerifier.VerifyWebpRgbaAsync(image, target, options.OutputPath, stem);
             return ArtifactInfo.FromFile(target);
         }
 
         ToolSnapshot cwebp = ToolSnapshot.Capture("cwebp");
         if (!cwebp.Available || cwebp.Path is null) throw new InvalidOperationException("cwebp is not available on PATH.");
 
-        string ppm = Path.Combine(options.OutputPath, "artifacts", "webp", stem + ".ppm");
+        string png = Path.Combine(options.OutputPath, "artifacts", "webp", stem + ".png");
         string webp = Path.Combine(options.OutputPath, "artifacts", "webp", stem + ".webp");
-        await File.WriteAllBytesAsync(ppm, image.ToPpmRgb());
+        await File.WriteAllBytesAsync(png, PngRgbaEncoder.Encode(image));
         ProcessStartInfo info = new(cwebp.Path)
         {
             RedirectStandardOutput = true,
@@ -396,7 +413,7 @@ internal static class WebpBaseline
         };
         info.ArgumentList.Add("-lossless");
         info.ArgumentList.Add("-quiet");
-        info.ArgumentList.Add(ppm);
+        info.ArgumentList.Add(png);
         info.ArgumentList.Add("-o");
         info.ArgumentList.Add(webp);
         using Process process = Process.Start(info) ?? throw new InvalidOperationException("Could not start cwebp.");
@@ -404,7 +421,166 @@ internal static class WebpBaseline
         if (process.ExitCode != 0)
             throw new InvalidOperationException(await process.StandardError.ReadToEndAsync());
 
+        await LosslessArtifactVerifier.VerifyWebpRgbaAsync(image, webp, options.OutputPath, stem);
         return ArtifactInfo.FromFile(webp);
+    }
+}
+
+internal static class LosslessArtifactVerifier
+{
+    private static readonly byte[] PngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
+
+    public static void VerifyGeneratedPngRgba(SicImage expected, string pngPath)
+    {
+        byte[] actual = DecodeGeneratedPngRgba(pngPath, out uint width, out uint height);
+        if (width != expected.Width || height != expected.Height)
+            throw new InvalidOperationException($"PNG decoded dimensions {width}x{height} do not match source {expected.Width}x{expected.Height}.");
+        if (!actual.AsSpan().SequenceEqual(expected.Pixels))
+            throw new InvalidOperationException("PNG baseline did not decode byte-for-byte to the source RGBA raster.");
+    }
+
+    public static async Task VerifyWebpRgbaAsync(SicImage expected, string webpPath, string outputPath, string stem)
+    {
+        ToolSnapshot dwebp = ToolSnapshot.Capture("dwebp");
+        if (!dwebp.Available || dwebp.Path is null)
+            throw new InvalidOperationException("dwebp is not available on PATH; WebP lossless baseline cannot be verified.");
+
+        string pam = Path.Combine(outputPath, "artifacts", "webp", stem + ".pam");
+        ProcessStartInfo info = new(dwebp.Path)
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        info.ArgumentList.Add(webpPath);
+        info.ArgumentList.Add("-pam");
+        info.ArgumentList.Add("-o");
+        info.ArgumentList.Add(pam);
+        using Process process = Process.Start(info) ?? throw new InvalidOperationException("Could not start dwebp.");
+        await process.WaitForExitAsync();
+        if (process.ExitCode != 0)
+            throw new InvalidOperationException(await process.StandardError.ReadToEndAsync());
+
+        byte[] actual = DecodePamRgba(pam, out int width, out int height);
+        if (width != expected.Width || height != expected.Height)
+            throw new InvalidOperationException($"WebP decoded dimensions {width}x{height} do not match source {expected.Width}x{expected.Height}.");
+        if (!actual.AsSpan().SequenceEqual(expected.Pixels))
+            throw new InvalidOperationException("WebP lossless baseline did not decode byte-for-byte to the source RGBA raster.");
+    }
+
+    private static byte[] DecodeGeneratedPngRgba(string path, out uint width, out uint height)
+    {
+        byte[] bytes = File.ReadAllBytes(path);
+        if (bytes.Length < PngSignature.Length || !bytes.AsSpan(0, PngSignature.Length).SequenceEqual(PngSignature))
+            throw new InvalidOperationException("PNG baseline has an invalid signature.");
+
+        width = 0;
+        height = 0;
+        using MemoryStream idat = new();
+        int offset = PngSignature.Length;
+        bool seenIend = false;
+        while (offset <= bytes.Length - 12)
+        {
+            int length = checked((int)BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(offset, 4)));
+            offset += 4;
+            string type = Encoding.ASCII.GetString(bytes, offset, 4);
+            offset += 4;
+            if (length < 0 || offset > bytes.Length - length - 4)
+                throw new InvalidOperationException("PNG baseline contains a truncated chunk.");
+            ReadOnlySpan<byte> payload = bytes.AsSpan(offset, length);
+            offset += length + 4;
+
+            if (type == "IHDR")
+            {
+                if (payload.Length != 13) throw new InvalidOperationException("PNG IHDR has invalid length.");
+                width = BinaryPrimitives.ReadUInt32BigEndian(payload[..4]);
+                height = BinaryPrimitives.ReadUInt32BigEndian(payload.Slice(4, 4));
+                if (payload[8] != 8 || payload[9] != 6 || payload[10] != 0 || payload[11] != 0 || payload[12] != 0)
+                    throw new InvalidOperationException("PNG baseline must be non-interlaced 8-bit RGBA.");
+            }
+            else if (type == "IDAT")
+            {
+                idat.Write(payload);
+            }
+            else if (type == "IEND")
+            {
+                seenIend = true;
+                break;
+            }
+        }
+        if (!seenIend || width == 0 || height == 0) throw new InvalidOperationException("PNG baseline is incomplete.");
+
+        idat.Position = 0;
+        using ZLibStream zlib = new(idat, CompressionMode.Decompress);
+        using MemoryStream raw = new();
+        zlib.CopyTo(raw);
+        byte[] scanlines = raw.ToArray();
+        int stride = checked((int)width * 4);
+        int expectedLength = checked(((int)height) * (stride + 1));
+        if (scanlines.Length != expectedLength)
+            throw new InvalidOperationException("PNG decoded payload length does not match image dimensions.");
+
+        byte[] rgba = new byte[checked((int)width * (int)height * 4)];
+        int source = 0;
+        int target = 0;
+        for (int y = 0; y < height; y++)
+        {
+            if (scanlines[source++] != 0)
+                throw new InvalidOperationException("PNG baseline verifier only accepts generated unfiltered scanlines.");
+            Buffer.BlockCopy(scanlines, source, rgba, target, stride);
+            source += stride;
+            target += stride;
+        }
+        return rgba;
+    }
+
+    private static byte[] DecodePamRgba(string path, out int width, out int height)
+    {
+        byte[] bytes = File.ReadAllBytes(path);
+        int offset = 0;
+        string firstLine = ReadAsciiLine(bytes, ref offset);
+        if (firstLine != "P7") throw new InvalidOperationException("dwebp did not produce PAM output.");
+
+        width = 0;
+        height = 0;
+        int depth = 0;
+        int maxValue = 0;
+        string tupleType = "";
+        while (true)
+        {
+            string line = ReadAsciiLine(bytes, ref offset);
+            if (line == "ENDHDR") break;
+            string[] parts = line.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length != 2) throw new InvalidOperationException($"Invalid PAM header line '{line}'.");
+            switch (parts[0])
+            {
+                case "WIDTH": width = int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture); break;
+                case "HEIGHT": height = int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture); break;
+                case "DEPTH": depth = int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture); break;
+                case "MAXVAL": maxValue = int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture); break;
+                case "TUPLTYPE": tupleType = parts[1]; break;
+            }
+        }
+
+        if (width <= 0 || height <= 0 || depth != 4 || maxValue != 255 || tupleType != "RGB_ALPHA")
+            throw new InvalidOperationException("PAM output must be 8-bit RGBA.");
+        int payloadLength = checked(width * height * depth);
+        if (bytes.Length - offset != payloadLength)
+            throw new InvalidOperationException("PAM payload length does not match image dimensions.");
+        byte[] rgba = new byte[payloadLength];
+        Buffer.BlockCopy(bytes, offset, rgba, 0, payloadLength);
+        return rgba;
+    }
+
+    private static string ReadAsciiLine(byte[] bytes, ref int offset)
+    {
+        if (offset >= bytes.Length) throw new InvalidOperationException("Unexpected end of file.");
+        int start = offset;
+        while (offset < bytes.Length && bytes[offset] != (byte)'\n') offset++;
+        if (offset >= bytes.Length) throw new InvalidOperationException("Missing line terminator.");
+        int end = offset;
+        offset++;
+        if (end > start && bytes[end - 1] == (byte)'\r') end--;
+        return Encoding.ASCII.GetString(bytes, start, end - start);
     }
 }
 
