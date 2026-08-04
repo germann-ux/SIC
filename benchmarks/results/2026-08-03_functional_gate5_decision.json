@@ -1,0 +1,24 @@
+{
+  "schema": "sic-functional-gate-decision-v1",
+  "date": "2026-08-03",
+  "decision": "maintain-experimental",
+  "wireProfileAuthorized": false,
+  "stableFormatChanged": false,
+  "evidence": {
+    "buildExecuted": false,
+    "testSuiteExecuted": false,
+    "reason": "dotnet SDK unavailable in the closing environment",
+    "functionalBytes": "estimated-only",
+    "serializedFunctionalArtifacts": 0,
+    "realCorpusVersioned": false,
+    "debugReleaseComparison": false
+  },
+  "gates": {
+    "gate1": "not-independently-verified",
+    "gate2": "not-independently-verified",
+    "gate3": "not-passed-no-real-functional-bytes",
+    "gate4": "not-passed-no-ci-performance-or-debug-release-evidence",
+    "gate5": "closed-maintain-experimental"
+  },
+  "adr": "Docs/Decisions/ADR-0001-functional-profile-disposition.md"
+}
