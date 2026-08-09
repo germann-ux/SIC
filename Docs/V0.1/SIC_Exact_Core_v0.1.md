@@ -1,8 +1,12 @@
 # SIC Exact Core v0.1
 
+> **Estado desde 2026-08-09:** especificación de la familia de representación heredada `Exact Core/SIC0`,
+> no núcleo inmutable del sistema. ADR-0003 retiró el congelamiento. Este documento sigue siendo normativo
+> únicamente para interpretar artefactos `SIC0` v0.1; no restringe el contenedor unificado futuro.
+
 ## 1. Alcance y niveles
 
-Este documento congela el perfil normativo que implementa SIC actualmente. Se distinguen:
+Este documento registra el perfil normativo que implementa SIC actualmente. Se distinguen:
 
 1. **SIC teórico**: espacio de diseño y extensiones futuras descritas por la ISA amplia.
 2. **SIC Exact Core v0.1**: contrato interoperable definido aquí.

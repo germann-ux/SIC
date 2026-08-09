@@ -2,9 +2,9 @@
 
 Repositorio de trabajo para SIC (Sucesión Image Codec), un formato gráfico declarativo que reconstruye imágenes mediante una secuencia finita y acotada de instrucciones.
 
-El contrato normativo implementado está congelado como **SIC Exact Core v0.1**; la ISA amplia se conserva como espacio de diseño. Véase [`Docs/V0.1/SIC_Exact_Core_v0.1.md`](Docs/V0.1/SIC_Exact_Core_v0.1.md).
+El comportamiento implementado corresponde a la familia heredada **Exact Core/SIC0 v0.1**. Ya no está congelada como núcleo arquitectónico: [ADR-0003](Docs/Decisions/ADR-0003-unified-representation-architecture.md) reemplaza ADR-0001 y establece una arquitectura única para representaciones tradicionales, funcionales e híbridas. El contrato implementado no cambia durante esta fase documental.
 
-El laboratorio `SIC.Functional.*` permanece separado y desactivado. Gate 5 se cerró como **mantener experimental**, sin perfil serial, CLI ni integración con el selector; véase [ADR-0001](Docs/Decisions/ADR-0001-functional-profile-disposition.md).
+La arquitectura futura, sus contratos normativos y el plan de migración se indexan en [`Docs/README.md`](Docs/README.md). `SIC.Functional.*` es evidencia/prototipo reutilizable, pero no constituye un segundo producto ni autoriza todavía cambios ejecutables.
 
 Para generar evidencia local antes de reabrir cualquier gate funcional:
 

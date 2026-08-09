@@ -1,3 +1,5 @@
+> **PLAN HISTÓRICO REEMPLAZADO (2026-08-09):** ADR-0003 retiró Gate 5 y la separación funcional. No es un plan vigente. El plan ejecutable actual es [`Docs/Future/SIC_Plan_de_Implementacion.md`](../../Docs/Future/SIC_Plan_de_Implementacion.md).
+
 # SIC Functional v0.1 — diagnóstico y plan de verificación integral
 
 **Estado:** plan activo de validación; bloquea cualquier reapertura de Gate 5  
