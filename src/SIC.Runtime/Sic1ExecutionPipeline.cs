@@ -10,6 +10,9 @@ public static class Sic1ExecutionPipeline
 {
     public static Sic1ExecutionResult Execute(ReadOnlySpan<byte> bytes)
     {
-        var owned=bytes.ToArray();var scene=Sic1Codec.Parse(owned);var validated=Sic1Validator.Validate(scene,owned);return new(scene,validated,Sic1Renderer.Render(validated));
+        var owned = bytes.ToArray();
+        var scene = Sic1Codec.Parse(owned);
+        var validated = Sic1Validator.Validate(scene, owned);
+        return new(scene, validated, Sic1Renderer.Render(validated));
     }
 }
