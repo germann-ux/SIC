@@ -17,3 +17,5 @@ Los documentos `Docs/V0.1/` describen diseño histórico y el comportamiento imp
 - [ADR-0001](Decisions/ADR-0001-functional-profile-disposition.md): **reemplazada**; se conserva como historia.
 - [ADR-0002](Decisions/ADR-0002-functional-vec2-laboratory-scope.md): **reemplazada** en su alcance de laboratorio.
 - [ADR-0003](Decisions/ADR-0003-unified-representation-architecture.md): **aceptada y vigente**.
+
+- [Conformidad de implementación SIC1](Future/SIC1_Conformidad_Implementada.md)
