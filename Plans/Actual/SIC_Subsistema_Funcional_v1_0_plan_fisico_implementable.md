@@ -1,3 +1,5 @@
+> **PLAN HISTÓRICO REEMPLAZADO (2026-08-09):** ADR-0003 reemplazó la “decisión vigente” indicada abajo y prohíbe el perfil/runtime paralelo aquí propuesto. El plan ejecutable actual es [`Docs/Future/SIC_Plan_de_Implementacion.md`](../../Docs/Future/SIC_Plan_de_Implementacion.md).
+
 # SIC - Subsistema Funcional v1.0: plan fisico implementable
 
 **Estado:** plan de implementacion sobre el codigo actual  

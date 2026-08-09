@@ -1,3 +1,5 @@
+> **ANÁLISIS HISTÓRICO (2026-08-09):** sus alternativas de perfil separado y contrato congelado fueron reemplazadas por ADR-0003. Se conserva como evidencia, no como restricción. Véase [`Docs/Future/SIC_Estado_Actual.md`](../../Docs/Future/SIC_Estado_Actual.md).
+
 # Estudio de viabilidad — Sistema de Síntesis y Composición Funcional v0.1
 
 **Plan evaluado:** `SIC_Sistema_de_Síntesis_y_Composición_Funcional_v0.1.md`  

@@ -1,9 +1,12 @@
 # ADR-0002 — Alcance de Vec2 en la síntesis funcional de laboratorio
 
-- **Estado:** Aceptado
+- **Estado:** Reemplazado por [ADR-0003](ADR-0003-unified-representation-architecture.md) (2026-08-09)
 - **Fecha:** 2026-08-04
 - **Alcance:** `SIC.Functional.*`
 - **No modifica:** SIC Exact Core v0.1 ni ADR-0001
+
+> Se conserva como registro del prototipo. Sus límites de laboratorio y su dependencia de ADR-0001 ya no
+> gobiernan la arquitectura futura; las partes reutilizables deben satisfacer los contratos unificados.
 
 ## Contexto
 

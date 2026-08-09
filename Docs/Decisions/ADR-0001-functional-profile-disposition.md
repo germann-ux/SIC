@@ -1,10 +1,13 @@
 # ADR-0001 — Disposición del perfil funcional experimental
 
-- **Estado:** Aceptado
+- **Estado:** Reemplazado por [ADR-0003](ADR-0003-unified-representation-architecture.md) (2026-08-09)
 - **Fecha:** 2026-08-03
 - **Decisión Gate 5:** `mantener experimental`
 - **Alcance:** SIC Functional, tandas 1–5
 - **No modifica:** SIC Exact Core v0.1
+
+> Esta decisión es histórica y ya no impone restricciones. En particular, la separación del laboratorio,
+> el cierre de Gate 5, el congelamiento de `SIC0` y el diseño candidato `SIF0` fueron retirados por ADR-0003.
 
 ## Contexto
 
