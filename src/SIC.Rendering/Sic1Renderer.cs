@@ -25,10 +25,10 @@ public static class Sic1Renderer
                 var clip = s.Applications[(int)clipIndex].Bounds;
                 x0 = Math.Max(x0, Math.Clamp((int)Math.Floor(clip.X.ToDouble()), 0, (int)s.Width));
                 y0 = Math.Max(y0, Math.Clamp((int)Math.Floor(clip.Y.ToDouble()), 0, (int)s.Height));
-                x1 = Math.Min(x1,
-                              Math.Clamp((int)Math.Ceiling(clip.X.ToDouble() + clip.Width.ToDouble()), 0, (int)s.Width));
-                y1 = Math.Min(y1,
-                              Math.Clamp((int)Math.Ceiling(clip.Y.ToDouble() + clip.Height.ToDouble()), 0, (int)s.Height));
+                x1 = Math.Min(
+                    x1, Math.Clamp((int)Math.Ceiling(clip.X.ToDouble() + clip.Width.ToDouble()), 0, (int)s.Width));
+                y1 = Math.Min(
+                    y1, Math.Clamp((int)Math.Ceiling(clip.Y.ToDouble() + clip.Height.ToDouble()), 0, (int)s.Height));
             }
             for (int y = y0; y < y1; y++)
                 for (int x = x0; x < x1; x++)
@@ -38,6 +38,13 @@ public static class Sic1Renderer
                         for (int sx = 0; sx < 2; sx++)
                         {
                             double px = x + (sx == 0 ? .25 : .75), py = y + (sy == 0 ? .25 : .75);
+                            if (a.ClipApplication is uint clipApplication)
+                            {
+                                var clip = s.Applications[(int)clipApplication];
+                                (double clipX, double clipY) = ToLocal(clip.Transform, px, py);
+                                if (!Inside(s, clip.Geometry, clipX, clipY))
+                                    continue;
+                            }
                             (double localX, double localY) = ToLocal(a.Transform, px, py);
                             if (Inside(s, a.Geometry, localX, localY))
                                 coverage += SampleFactor(s, a.Mask, localX, localY);
@@ -131,12 +138,18 @@ public static class Sic1Renderer
     {
         x = Math.Abs(x);
         y = Math.Abs(y);
+        if (x == 0 && y == 0)
+            return -Math.Min(rx, ry);
+        if (rx == ry)
+            return Math.Sqrt(x * x + y * y) - rx;
         double t = Math.PI / 4;
         for (int i = 0; i < 8; i++)
         {
             double ct = Math.Cos(t), st = Math.Sin(t), ex = rx * ct, ey = ry * st, dx = ex - x, dy = ey - y;
             double f = dx * (-rx * st) + dy * (ry * ct);
             double fp = rx * rx * st * st + ry * ry * ct * ct + dx * (-rx * ct) + dy * (-ry * st);
+            if (fp == 0)
+                break;
             t = Math.Clamp(t - f / fp, 0, Math.PI / 2);
         }
         double px = rx * Math.Cos(t), py = ry * Math.Sin(t), d = Math.Sqrt((px - x) * (px - x) + (py - y) * (py - y));
@@ -166,6 +179,8 @@ public static class Sic1Renderer
     {
         if (src.Kind == SourceKind.None)
             return 65535;
+        if (src.Kind == SourceKind.Literal)
+            return src.Literal.A;
         if (src.Kind == SourceKind.Expression)
         {
             var e = s.Expressions[(int)src.Index];

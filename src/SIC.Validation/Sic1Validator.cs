@@ -126,20 +126,23 @@ public static class Sic1Validator
             Fail("Semantic.Source.Type");
         int count = x.Kind switch { SourceKind.Traditional => s.Traditional.Length,
                                     SourceKind.Expression => s.Expressions.Length, SourceKind.Raster => s.Raster.Length,
+                                    SourceKind.Literal => int.MaxValue,
                                     _ => 0 };
         if (x.Index >= count)
             Fail("Semantic.Source.Reference");
         if (x.Kind == SourceKind.Expression && s.Expressions[(int)x.Index].OutputType != expected)
             Fail("Semantic.Source.Output");
+        if (x.Kind == SourceKind.Literal && expected != SicValueType.Color)
+            Fail("Semantic.Source.LiteralType");
         if (x.Kind == SourceKind.Raster)
         {
             var kind = s.Raster[(int)x.Index].Kind;
             if (expected == SicValueType.Color && kind != RasterKind.Rgba8 ||
                 expected == SicValueType.Mask && kind != RasterKind.Mask8 ||
-                expected is not(SicValueType.Color or SicValueType.Mask))
+                expected is not (SicValueType.Color or SicValueType.Mask))
                 Fail("Semantic.Source.RasterType");
         }
-        if (x.Kind == SourceKind.Traditional && expected is not(SicValueType.Geometry or SicValueType.Color))
+        if (x.Kind == SourceKind.Traditional && expected is not (SicValueType.Geometry or SicValueType.Color))
             Fail("Semantic.Source.TraditionalType");
     }
     private static uint Cost(SicOperation op) => op is SicOperation.Length or SicOperation.EllipseSdf ? 8u

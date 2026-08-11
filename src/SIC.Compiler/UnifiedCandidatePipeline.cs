@@ -8,6 +8,15 @@ using SIC.Validation;
 namespace SIC.Compiler;
 
 public sealed record CandidateDraft(string GeneratorId, string GeneratorVersion, SicScene Scene);
+public readonly record struct CanonicalRgba(uint Width, uint Height, ImmutableArray<byte> Pixels)
+{
+    public static CanonicalRgba Create(uint width, uint height, ReadOnlySpan<byte> pixels)
+    {
+        if (width == 0 || height == 0 || (ulong)width * height * 4 != (ulong)pixels.Length)
+            throw new ArgumentException("Canonical RGBA dimensions do not match the pixel buffer.", nameof(pixels));
+        return new(width, height, pixels.ToArray().ToImmutableArray());
+    }
+}
 public sealed record FidelityError(byte MaxChannelError, ulong DifferingPixels, ulong SquaredError)
 {
     public bool Exact => MaxChannelError == 0 && DifferingPixels == 0 && SquaredError == 0;
@@ -27,19 +36,24 @@ public sealed record CandidateEvaluation(CandidateArtifact? Artifact, CandidateR
 
 public static class UnifiedCandidatePipeline
 {
-    public static CandidateEvaluation Evaluate(CandidateDraft draft, ReadOnlySpan<byte> canonicalRgba)
+    public static CandidateEvaluation Evaluate(CandidateDraft draft, CanonicalRgba canonical)
     {
+        ArgumentNullException.ThrowIfNull(draft);
+        if (canonical.Width == 0 || canonical.Height == 0 ||
+            (ulong)canonical.Width * canonical.Height * 4 != (ulong)canonical.Pixels.Length)
+            return new(null, new(draft.GeneratorId, "Fidelity.CanonicalDimensions"));
         try
         {
             byte[] bytes = Sic1Codec.Serialize(draft.Scene);
             var parsed = Sic1Codec.Parse(bytes);
             var validated = Sic1Validator.Validate(parsed, bytes);
             var raster = Sic1Renderer.Render(validated);
-            if (raster.Rgba.Length != canonicalRgba.Length)
+            if (raster.Width != canonical.Width || raster.Height != canonical.Height ||
+                raster.Rgba.Length != canonical.Pixels.Length)
                 return Reject("Fidelity.Dimension");
-            var error = Compare(canonicalRgba, raster.Rgba);
+            var error = Compare(canonical.Pixels.AsSpan(), raster.Rgba);
             var f = parsed.Fidelity;
-            if (!f.SourceSha256.AsSpan().SequenceEqual(SHA256.HashData(canonicalRgba)))
+            if (!f.SourceSha256.AsSpan().SequenceEqual(SHA256.HashData(canonical.Pixels.AsSpan())))
                 return Reject("Fidelity.SourceHash");
             bool ok = f.Mode == FidelityMode.Exact ? error.Exact
                                                    : error.MaxChannelError <= f.MaxChannelError &&
@@ -82,12 +96,21 @@ public static class UnifiedCandidatePipeline
     private static RepresentationFamily Families(SicScene s)
     {
         int f = 0;
-        if (s.Traditional.Length > 0)
-            f |= 1;
-        if (s.Expressions.Length > 0)
-            f |= 2;
-        if (s.Raster.Length > 0)
-            f |= 4;
+        foreach (var application in s.Applications)
+        {
+            Add(application.Geometry);
+            Add(application.Paint);
+            Add(application.Alpha);
+            Add(application.Mask);
+        }
         return (RepresentationFamily)f;
+
+        void Add(Source source)
+        {
+            f |= source.Kind switch { SourceKind.Traditional => (int)RepresentationFamily.Traditional,
+                                      SourceKind.Expression => (int)RepresentationFamily.Functional,
+                                      SourceKind.Raster => (int)RepresentationFamily.Raster,
+                                      _ => 0 };
+        }
     }
 }

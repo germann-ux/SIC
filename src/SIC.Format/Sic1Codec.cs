@@ -7,23 +7,24 @@ namespace SIC.Format;
 public static class Sic1Codec
 {
     private sealed record Chunk(string Type, byte[] Payload);
+    private readonly record struct LiteralEntry(SicValueType Type, LinearColor Value);
     public static byte[] Serialize(SicScene scene)
     {
         ArgumentNullException.ThrowIfNull(scene);
         if (scene.Width is 0 or > 65535 || scene.Height is 0 or > 65535 ||
             (ulong)scene.Width * scene.Height > Sic1Limits.MaxPixels)
             throw new SicFormatException("Semantic.Canvas");
-        if (scene.Applications.Any(a => a.Geometry.Kind == SourceKind.Literal || a.Paint.Kind == SourceKind.Literal ||
-                                        a.Alpha.Kind == SourceKind.Literal || a.Mask.Kind == SourceKind.Literal))
-            throw new SicFormatException("Semantic.Literal: v1 literals require a serialized resource");
+        var literals = CollectLiterals(scene);
         var chunks = new List<Chunk> { new("CAPS", Caps(scene)) };
+        if (literals.Length > 0)
+            chunks.Add(new("PARM", Literals(literals)));
         if (scene.Expressions.Length > 0)
             chunks.Add(new("EXPR", Expressions(scene.Expressions)));
         if (scene.Traditional.Length > 0)
             chunks.Add(new("TRAD", Traditional(scene.Traditional)));
         if (scene.Raster.Length > 0)
             chunks.Add(new("RAST", Raster(scene.Raster)));
-        chunks.Add(new("APPL", Applications(scene.Applications)));
+        chunks.Add(new("APPL", Applications(scene.Applications, literals)));
         chunks.Add(new("FIDP", Fidelity(scene.Fidelity)));
         int directoryEnd = checked(32 + chunks.Count * 32), cursor = Align8(directoryEnd);
         var offsets = new int[chunks.Count];
@@ -114,10 +115,11 @@ public static class Sic1Codec
             !map.ContainsKey("FIDP"))
             throw new SicFormatException("Format.NonCanonical: required chunks/padding");
         ValidateCaps(map["CAPS"]);
+        var literals = map.TryGetValue("PARM", out var parameters) ? ReadLiterals(parameters) : [];
         return new SicScene(width, height, map.TryGetValue("TRAD", out var t) ? ReadTraditional(t) : [],
                             map.TryGetValue("RAST", out var r) ? ReadRaster(r) : [],
-                            map.TryGetValue("EXPR", out var e) ? ReadExpressions(e) : [], ReadApplications(map["APPL"]),
-                            ReadFidelity(map["FIDP"]));
+                            map.TryGetValue("EXPR", out var e) ? ReadExpressions(e) : [],
+                            ReadApplications(map["APPL"], literals), ReadFidelity(map["FIDP"]));
     }
     private static byte[] Caps(SicScene s) => Write(w =>
                                                     {
@@ -178,6 +180,82 @@ public static class Sic1Codec
                     }
                     return b.MoveToImmutable();
                 });
+    private static ImmutableArray<LiteralEntry> CollectLiterals(SicScene scene) =>
+        scene.Applications.SelectMany(a => new[] { a.Geometry, a.Paint, a.Alpha, a.Mask })
+            .Where(s => s.Kind == SourceKind.Literal)
+            .Select(s => s.Type == SicValueType.Color
+                             ? s
+                             : throw new SicFormatException("Semantic.Literal: SIC1 v1 only permits literal Color"))
+            .Select(s => new LiteralEntry(s.Type, s.Literal))
+            .Distinct()
+            .OrderBy(x => x.Type)
+            .ThenBy(x => x.Value.R)
+            .ThenBy(x => x.Value.G)
+            .ThenBy(x => x.Value.B)
+            .ThenBy(x => x.Value.A)
+            .ToImmutableArray();
+    private static byte[] Literals(ImmutableArray<LiteralEntry> literals) => Write(w =>
+                                                                                   {
+                                                                                       w.Write((uint)literals.Length);
+                                                                                       w.Write((uint)16);
+                                                                                       for (int i = 0;
+                                                                                            i < literals.Length; i++)
+                                                                                       {
+                                                                                           var literal = literals[i];
+                                                                                           w.Write((byte)literal.Type);
+                                                                                           w.Write((byte)4);
+                                                                                           w.Write((ushort)0);
+                                                                                           w.Write((uint)(i * 8));
+                                                                                           w.Write((uint)8);
+                                                                                           w.Write((uint)0);
+                                                                                       }
+                                                                                       foreach (var literal in literals)
+                                                                                           Color(w, literal.Value);
+                                                                                   });
+    private static ImmutableArray<LiteralEntry> ReadLiterals(byte[] payload) =>
+        Read(payload, r =>
+                      {
+                          uint count = r.ReadUInt32(), recordBytes = r.ReadUInt32();
+                          if (recordBytes != 16 || count > 16_384)
+                              throw new SicFormatException("Format.RecordSize: PARM");
+                          var descriptors = new(SicValueType Type, uint Offset)[checked((int)count)];
+                          for (uint i = 0; i < count; i++)
+                          {
+                              var type = (SicValueType)r.ReadByte();
+                              byte lanes = r.ReadByte();
+                              ushort flags = r.ReadUInt16();
+                              uint offset = r.ReadUInt32(), length = r.ReadUInt32(), reserved = r.ReadUInt32();
+                              if (lanes != 4 || flags != 0 || length != 8 || reserved != 0 || offset != i * 8 ||
+                                  type != SicValueType.Color)
+                                  throw new SicFormatException("Format.NonCanonical: PARM descriptor");
+                              descriptors[i] = (type, offset);
+                          }
+                          var result = ImmutableArray.CreateBuilder<LiteralEntry>(checked((int)count));
+                          LiteralEntry? previous = null;
+                          for (uint i = 0; i < count; i++)
+                          {
+                              var current = new LiteralEntry(descriptors[i].Type, ReadColor(r));
+                              if (previous is LiteralEntry p && CompareLiteral(p, current) >= 0)
+                                  throw new SicFormatException("Format.NonCanonical: PARM order");
+                              result.Add(current);
+                              previous = current;
+                          }
+                          return result.MoveToImmutable();
+                      });
+    private static int CompareLiteral(LiteralEntry left, LiteralEntry right)
+    {
+        int value = left.Type.CompareTo(right.Type);
+        if (value != 0)
+            return value;
+        value = left.Value.R.CompareTo(right.Value.R);
+        if (value != 0)
+            return value;
+        value = left.Value.G.CompareTo(right.Value.G);
+        if (value != 0)
+            return value;
+        value = left.Value.B.CompareTo(right.Value.B);
+        return value != 0 ? value : left.Value.A.CompareTo(right.Value.A);
+    }
     private static byte[] Raster(ImmutableArray<RasterResource> a) => Write(w =>
                                                                             {
                                                                                 w.Write((uint)a.Length);
@@ -253,7 +331,7 @@ public static class Sic1Codec
                     }
                     return b.MoveToImmutable();
                 });
-    private static byte[] Applications(ImmutableArray<Application> a) =>
+    private static byte[] Applications(ImmutableArray<Application> a, ImmutableArray<LiteralEntry> literals) =>
         Write(w =>
               {
                   w.Write((uint)a.Length);
@@ -265,10 +343,10 @@ public static class Sic1Codec
                                    x.Transform.Dx.Raw,  x.Transform.Dy.Raw };
                       foreach (long v in q)
                           w.Write(v);
-                      Src(w, x.Geometry);
-                      Src(w, x.Paint);
-                      Src(w, x.Alpha);
-                      Src(w, x.Mask);
+                      Src(w, x.Geometry, literals);
+                      Src(w, x.Paint, literals);
+                      Src(w, x.Alpha, literals);
+                      Src(w, x.Mask, literals);
                       w.Write(x.ClipApplication ?? uint.MaxValue);
                       w.Write((byte)1);
                       w.Write((byte)1);
@@ -279,7 +357,7 @@ public static class Sic1Codec
                       w.Write(x.Subdivisions);
                   }
               });
-    private static ImmutableArray<Application> ReadApplications(byte[] p) =>
+    private static ImmutableArray<Application> ReadApplications(byte[] p, ImmutableArray<LiteralEntry> literals) =>
         Read(p, r =>
                 {
                     uint n = r.ReadUInt32(), size = r.ReadUInt32();
@@ -291,13 +369,21 @@ public static class Sic1Codec
                         var q = new long[10];
                         for (int j = 0; j < 10; j++)
                             q[j] = r.ReadInt64();
-                        var g = ReadSrc(r);
-                        var paint = ReadSrc(r);
-                        var alpha = ReadSrc(r);
-                        var mask = ReadSrc(r);
+                        var g = ReadSrc(r, literals);
+                        var paint = ReadSrc(r, literals);
+                        var alpha = ReadSrc(r, literals);
+                        var mask = ReadSrc(r, literals);
                         uint clip = r.ReadUInt32();
-                        r.ReadBytes(10);
-                        ushort sub = r.ReadUInt16();b.Add(new(new(q[0]),new(q[1]),new(q[2]),new(q[3])),new(new(q[4]),new(q[5]),new(q[6]),new(q[7]),new(q[8]),new(q[9])),g,paint,alpha,mask,clip==uint.MaxValue?null:clip,sub));
+                        byte coverageRule = r.ReadByte(), blend = r.ReadByte(), familyHint = r.ReadByte(),
+                             flags = r.ReadByte();
+                        uint parameterSetBase = r.ReadUInt32();
+                        ushort parameterSetCount = r.ReadUInt16(), sub = r.ReadUInt16();
+                        if (coverageRule != 1 || blend != 1 || familyHint != 0 || flags != 0 || parameterSetBase != 0 ||
+                            parameterSetCount != 0)
+                            throw new SicFormatException("Format.Unsupported: APPL semantics");
+                        b.Add(new(new(q[0]), new(q[1]), new(q[2]), new(q[3])),
+                                  new(new(q[4]), new(q[5]), new(q[6]), new(q[7]), new(q[8]), new(q[9])), g, paint,
+                                  alpha, mask, clip == uint.MaxValue ? null : clip, sub));
                     }
                     return b.MoveToImmutable();
                 });
@@ -326,20 +412,32 @@ public static class Sic1Codec
                                                                         return new(m, c, d, s,
                                                                                    r.ReadBytes(32).ToImmutableArray());
                                                                     });
-    private static void Src(BinaryWriter w, Source s)
+    private static void Src(BinaryWriter w, Source s, ImmutableArray<LiteralEntry> literals)
     {
         w.Write((byte)s.Kind);
         w.Write((byte)s.Type);
         w.Write((ushort)0);
-        w.Write(s.Index);
+        uint index = s.Index;
+        if (s.Kind == SourceKind.Literal)
+        {
+            index = (uint)literals.IndexOf(new(s.Type, s.Literal));
+            if (index == uint.MaxValue)
+                throw new SicFormatException("Semantic.Literal: missing canonical literal");
+        }
+        w.Write(index);
     }
-    private static Source ReadSrc(BinaryReader r)
+    private static Source ReadSrc(BinaryReader r, ImmutableArray<LiteralEntry> literals)
     {
         var k = (SourceKind)r.ReadByte();
         var t = (SicValueType)r.ReadByte();
         if (r.ReadUInt16() != 0)
             throw new SicFormatException("Format.Reserved");
-        return new(k, t, r.ReadUInt32(), default);
+        uint index = r.ReadUInt32();
+        if (k != SourceKind.Literal)
+            return new(k, t, index, default);
+        if (index >= literals.Length || literals[(int)index].Type != t)
+            throw new SicFormatException("Format.Reference: literal");
+        return new(k, t, index, literals[(int)index].Value);
     }
     private static void Color(BinaryWriter w, LinearColor c)
     {
