@@ -8,5 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\SIC.Contracts\SIC.Contracts.csproj" />
+    <ProjectReference Include="..\SIC.Validation\SIC.Validation.csproj" />
   </ItemGroup>
 </Project>
